@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rätsel-Rallye</title>
+  <meta name="description" content="Rätsel-Rallye: über 20 zufällige Minispiele hintereinander – Lichter aus, Schiebepuzzle, Rohre, Memory, Labyrinth, Sudoku, Nonogramm und mehr.">
+  <meta name="theme-color" content="#14123a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Rallye">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Symbole (24er-Raster, 2px Strich, currentColor) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.6v14.8a1 1 0 0 0 1.5.9l12.2-7.4a1 1 0 0 0 0-1.8L8.5 3.7A1 1 0 0 0 7 4.6Z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5.5v13l9-6.5Z"/><path d="M18 5v14"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c3 0 4.5 10 8 10H21M3 17h3.5c1.4 0 2.4-2.1 3.3-4.4M14.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9.5 18h5"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-del" viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7Z"/><path d="m12 9 5 6M17 9l-5 6"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path d="m17 9 5 6M22 9l-5 6"/></symbol>
+    <symbol id="i-motion" viewBox="0 0 24 24"><path d="M4 12h3l2-5 4 10 2-5h5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13h6l-1 8 8-10h-6Z"/></symbol>
+
+    <!-- Spielsymbole -->
+    <symbol id="g-lights" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/><path d="M12 7v3"/></symbol>
+    <symbol id="g-slide" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M15 17h5M18 15l2 2-2 2" /></symbol>
+    <symbol id="g-pipes" viewBox="0 0 24 24"><path d="M3 8h6a3 3 0 0 1 3 3v10"/><path d="M3 13h3a1 1 0 0 1 1 1v7"/><path d="M12 7V3M16 11h5"/><circle cx="12" cy="11" r="2"/></symbol>
+    <symbol id="g-memory" viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><path d="M17 9.5l1.2 2.4 2.3.3-1.7 1.6.4 2.3-2.2-1.2"/><path d="M7 10v4"/></symbol>
+    <symbol id="g-simon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 1 9 9h-6a3 3 0 0 0-3-3Z"/><path d="M3 12a9 9 0 0 1 9-9v6a3 3 0 0 0-3 3Z"/><path d="M12 21a9 9 0 0 1-9-9h6a3 3 0 0 0 3 3Z"/><path d="M21 12a9 9 0 0 1-9 9v-6a3 3 0 0 0 3-3Z"/></symbol>
+    <symbol id="g-code" viewBox="0 0 24 24"><circle cx="6" cy="8" r="2.5"/><circle cx="12" cy="8" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M4 16h4M10 16h4M16 16h4M4 20h4"/></symbol>
+    <symbol id="g-math" viewBox="0 0 24 24"><path d="M6 4v6M3 7h6M15 7h6M4 15l4 4M8 15l-4 4M15 16h6M15 19h6"/></symbol>
+    <symbol id="g-tubes" viewBox="0 0 24 24"><path d="M5 3v15a2.5 2.5 0 0 0 5 0V3M14 3v15a2.5 2.5 0 0 0 5 0V3"/><path d="M5 12h5M14 8h5M14 14h5"/></symbol>
+    <symbol id="g-odd" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="12" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="12" r="2.5"/><path d="m12 9.5 2.6 4.5H9.4Z"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="12" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/></symbol>
+    <symbol id="g-schulte" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 8.5 8.5 7v5M13 7h2.5a1.5 1.5 0 0 1 0 3H14a1.5 1.5 0 0 0-1 1.4V12h4M7 15h3l-2 2.5a1.6 1.6 0 1 1-1.6 2"/></symbol>
+    <symbol id="g-pattern" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><path d="M16 18.5c1.3-2 3.7-2 5 0-1.3 2-3.7 2-5 0Z"/></symbol>
+    <symbol id="g-maze" viewBox="0 0 24 24"><path d="M3 3h18v18H3Z"/><path d="M3 9h6M9 3v3M15 9v6M9 15h6M21 15h-3M9 15v6M15 3v3"/></symbol>
+    <symbol id="g-rotate" viewBox="0 0 24 24"><rect x="4" y="9" width="11" height="11" rx="2"/><path d="M13 3a8 8 0 0 1 7.5 7.5"/><path d="m21 7-.5 3.5L17 10"/></symbol>
+    <symbol id="g-anagram" viewBox="0 0 24 24"><rect x="2.5" y="7" width="6" height="8" rx="1.5"/><rect x="9" y="5" width="6" height="8" rx="1.5"/><rect x="15.5" y="9" width="6" height="8" rx="1.5"/><path d="M5 20h14"/></symbol>
+    <symbol id="g-nonogram" viewBox="0 0 24 24"><path d="M8 3v18M3 8h18"/><rect x="11" y="11" width="4" height="4" rx=".8"/><rect x="16" y="11" width="4" height="4" rx=".8"/><rect x="11" y="16" width="4" height="4" rx=".8"/><path d="M4.5 12h1M4.5 17h1M12 4.5v1M17 4.5v1"/></symbol>
+    <symbol id="g-sudoku" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/><path d="M6.5 6h1.5v3.5M15 6h3l-3 3.5h3M6 15.5h2.5l-2.5 3h2.5M16.5 15v4"/></symbol>
+    <symbol id="g-shells" viewBox="0 0 24 24"><path d="M3 17 5 8h4l2 9Z"/><path d="M13 17l2-9h4l2 9Z"/><path d="M2 17h20"/><circle cx="12" cy="20" r="1.5"/></symbol>
+    <symbol id="g-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6M12 2v3"/></symbol>
+    <symbol id="g-count" viewBox="0 0 24 24"><path d="M4 4v6M7 4v6M10 4v6M13 4v6M3 9l11-4"/><path d="m17 14 1.3 2.6 2.7.4-2 1.9.5 2.7-2.5-1.3-2.5 1.3.5-2.7-2-1.9 2.7-.4Z"/></symbol>
+    <symbol id="g-mirror" viewBox="0 0 24 24"><path d="M12 2v20" stroke-dasharray="2 2"/><path d="M9 6 4 12l5 6Z"/><path d="M15 6l5 6-5 6Z"/></symbol>
+    <symbol id="g-fireflies" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="3" ry="5"/><path d="M9.5 11C7 8 4 8 3 10s2 4 6.5 3M14.5 11C17 8 20 8 21 10s-2 4-6.5 3M10 6l-1-3M14 6l1-3"/><path d="M12 16v2"/></symbol>
+    <symbol id="g-balance" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M4 7h16"/><path d="M4 7 2 13a2.5 2.5 0 0 0 4 0ZM20 7l-2 6a2.5 2.5 0 0 0 4 0Z"/></symbol>
+    <symbol id="g-path" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h6a3 3 0 0 1 0 6h-2a3 3 0 0 0 0 6h6"/></symbol>
+  </svg>
+
+  <div class="sky" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><div id="floaters" class="floaters"></div></div>
+  <canvas id="fx" class="fx" aria-hidden="true"></canvas>
+
+  <!-- ========== MENÜ ========== -->
+  <div id="menu" class="screen menu">
+    <nav class="topbar">
+      <a class="btn ghost small collection-link" href="https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlung/"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg><span>Spielesammlung</span></a>
+      <div class="settings">
+        <button id="btnSound" class="btn ghost small" type="button" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-sound"/></svg><span class="lbl">Ton an</span></button>
+        <button id="btnMotion" class="btn ghost small" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-motion"/></svg><span class="lbl">Animationen an</span></button>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 160 120">
+          <defs>
+            <linearGradient id="lg-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient>
+            <linearGradient id="lg-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff5e3"/><stop offset="1" stop-color="#14a89a"/></linearGradient>
+            <linearGradient id="lg-c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3d1"/><stop offset="1" stop-color="#e0407e"/></linearGradient>
+            <linearGradient id="lg-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9b6ff"/><stop offset="1" stop-color="#6d43e0"/></linearGradient>
+          </defs>
+          <path class="road" d="M14 100c30-6 36-30 66-30s36 22 66 14" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11"/>
+          <g class="lt l1"><rect x="10" y="40" width="40" height="40" rx="11" fill="url(#lg-a)"/><rect x="10" y="40" width="40" height="18" rx="11" fill="#fff" opacity=".25"/><path d="M30 50a8 8 0 0 0-4.8 14.4c.9.8 1.4 1.8 1.4 2.9h6.8c0-1.1.5-2.1 1.4-2.9A8 8 0 0 0 30 50Z" fill="#fff"/><rect x="26.5" y="69" width="7" height="3" rx="1.5" fill="#fff"/></g>
+          <g class="lt l2"><rect x="60" y="16" width="40" height="40" rx="11" fill="url(#lg-b)"/><rect x="60" y="16" width="40" height="18" rx="11" fill="#fff" opacity=".25"/><g fill="#fff"><rect x="67" y="23" width="11" height="11" rx="3"/><rect x="82" y="23" width="11" height="11" rx="3"/><rect x="67" y="38" width="11" height="11" rx="3"/></g></g>
+          <g class="lt l3"><rect x="110" y="40" width="40" height="40" rx="11" fill="url(#lg-c)"/><rect x="110" y="40" width="40" height="18" rx="11" fill="#fff" opacity=".25"/><path d="M118 56h8a4 4 0 0 1 4 4v12M130 60h12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="130" cy="60" r="4" fill="#fff"/></g>
+          <g class="lt l4"><circle cx="80" cy="88" r="16" fill="url(#lg-d)"/><circle cx="80" cy="88" r="16" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><path d="M73 81l14 0-7 6 7 0-14 14 4-10h-6z" fill="#fff"/></g>
+        </svg>
+      </div>
+      <h1 class="title">Rätsel<span>-Rallye</span></h1>
+      <p class="lead"><b id="gameCount">20</b> verschiedene Minispiele, zufällig hintereinander. Jedes Rätsel wird neu erzeugt – keine Runde ist wie die andere.</p>
+    </header>
+
+    <main>
+      <section class="modes" aria-labelledby="h-modes">
+        <h2 id="h-modes" class="sec-title">Rallye starten</h2>
+        <div class="mode-grid">
+          <button class="mode" type="button" data-mode="short" style="--c1:#5eead4;--c2:#0ea5a4">
+            <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-bolt"/></svg></span>
+            <span class="m-name">Sprint</span><span class="m-sub">5 Minispiele</span><span class="best"></span>
+          </button>
+          <button class="mode featured" type="button" data-mode="normal" style="--c1:#ffd166;--c2:#ff7a3d">
+            <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></span>
+            <span class="m-name">Rallye</span><span class="m-sub">10 Minispiele · empfohlen</span><span class="best"></span>
+          </button>
+          <button class="mode" type="button" data-mode="long" style="--c1:#ff9ad5;--c2:#c026d3">
+            <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg></span>
+            <span class="m-name">Marathon</span><span class="m-sub">20 Minispiele</span><span class="best"></span>
+          </button>
+          <button class="mode" type="button" data-mode="endless" style="--c1:#a5b4fc;--c2:#6d43e0">
+            <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></span>
+            <span class="m-name">Endlos</span><span class="m-sub">so lange du willst</span><span class="best"></span>
+          </button>
+        </div>
+        <p class="note">Die Rätsel werden mit der Zeit schwerer. Schnell lösen gibt Bonuspunkte. Hängst du fest, kannst du neu mischen oder überspringen.</p>
+      </section>
+
+      <section class="practice" aria-labelledby="h-practice">
+        <div class="sec-head">
+          <h2 id="h-practice" class="sec-title">Einzeln üben</h2>
+          <div class="seg" role="radiogroup" aria-label="Schwierigkeit">
+            <button type="button" role="radio" aria-checked="true" data-plevel="1">Leicht</button>
+            <button type="button" role="radio" aria-checked="false" data-plevel="2">Mittel</button>
+            <button type="button" role="radio" aria-checked="false" data-plevel="3">Schwer</button>
+          </div>
+        </div>
+        <ul id="gallery" class="gallery"></ul>
+      </section>
+    </main>
+    <footer class="foot">
+      <a class="collection-link" href="https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlung/">Zurück zur Spielesammlung</a>
+    </footer>
+  </div>
+
+  <!-- ========== SPIEL ========== -->
+  <div id="play" class="screen play" hidden>
+    <header class="hud">
+      <button id="btnHome" class="hbtn" type="button" aria-label="Zum Menü" title="Zum Menü"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg></button>
+      <div class="hud-round">
+        <span class="hud-k">Rätsel</span>
+        <strong id="roundNo" class="num">1 / 10</strong>
+      </div>
+      <div id="progress" class="progress" aria-hidden="true"></div>
+      <div class="hud-right">
+        <div id="hudRun" class="chip-stat" title="Punkte"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span id="score" class="num">0</span><span class="sr">Punkte</span></div>
+        <div class="chip-stat" title="Zeit für dieses Rätsel"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span id="tRound" class="num">00:00</span></div>
+        <span id="tTotal" class="sr">00:00</span>
+        <button id="hudSound" class="hbtn" type="button" aria-label="Ton an oder aus" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-sound"/></svg></button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="gcardx" aria-labelledby="gName">
+        <div class="ghead">
+          <span id="gIcon"></span>
+          <div class="gtitle">
+            <h2 id="gName">Minispiel</h2>
+            <p id="gHow" class="ghow"></p>
+          </div>
+          <span id="gLevel" class="lvl" data-l="1">Leicht</span>
+        </div>
+        <div id="board" class="board"></div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <footer class="actionbar">
+      <button id="btnReroll" class="btn ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg><span>Neu mischen</span></button>
+      <button id="btnEnd" class="btn ghost" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg><span>Beenden</span></button>
+      <button id="btnSkip" class="btn ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-skip"/></svg><span>Überspringen</span></button>
+    </footer>
+  </div>
+
+  <div id="overlay" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Rätsel-Rallye">
+    <div id="ovBox" class="ov-box"></div>
+  </div>
+
+  <script src="game.js" defer></script>
+  <script src="games.js" defer></script>
+</body>
+</html>
