@@ -94,14 +94,20 @@
 
   /* ---------- Registrierung ---------- */
   var GAMES = [];
-  var RR = window.RR = { U: U, games: GAMES, register: function (g) { GAMES.push(g); } };
+  var RR = window.RR = { U: U, games: GAMES, register: function (g) { g.set = g.set || 'puzzle'; GAMES.push(g); } };
+  function inSet(set) { return GAMES.filter(function (g) { return g.set === set; }); }
 
   /* ---------- Zustand ---------- */
   var MODES = {
     short: { n: 5, name: 'Sprint', sub: '5 Minispiele' },
     normal: { n: 10, name: 'Rallye', sub: '10 Minispiele' },
     long: { n: 20, name: 'Marathon', sub: '20 Minispiele' },
-    endless: { n: Infinity, name: 'Endlos', sub: 'bis du aufhörst' }
+    endless: { n: Infinity, name: 'Endlos', sub: 'bis du aufhörst' },
+    /* BWL-Klausurtraining: nur Spiele aus bwl.js; Schwerpunkte kommen über „weight“ öfter dran */
+    bwlfocus: { n: 6, name: 'Muss-können-Training', sub: 'Entscheidungsregeln & Bilanz', set: 'bwl', only: ['ungewiss', 'regeln', 'bilanz'] },
+    bwl5: { n: 5, name: 'BWL-Kurztraining', sub: '5 Aufgaben', set: 'bwl' },
+    bwl10: { n: 10, name: 'Klausur-Simulation', sub: '10 Aufgaben', set: 'bwl' },
+    bwlinf: { n: Infinity, name: 'BWL endlos', sub: 'bis du aufhörst', set: 'bwl' }
   };
   var run = null;      // laufende Rallye
   var cur = null;      // laufendes Minispiel {game, ctx, t0, level}
@@ -117,14 +123,18 @@
   /* Zufällige Reihenfolge ohne Wiederholung, bis alle Spiele einmal dran waren */
   function nextGame() {
     if (!run.bag.length) {
-      run.bag = U.shuffle(GAMES.map(function (g) { return g.id; }));
+      var pool = inSet(run.set || 'puzzle'), ids = [];
+      if (run.only) pool = pool.filter(function (g) { return run.only.indexOf(g.id) >= 0; });
+      pool.forEach(function (g) { for (var w = 0; w < (g.weight || 1); w++) ids.push(g.id); });
+      run.bag = U.shuffle(ids);
+      for (var k = 1; k < run.bag.length; k++) if (run.bag[k] === run.bag[k - 1]) { var j = U.rnd(run.bag.length), t = run.bag[k]; run.bag[k] = run.bag[j]; run.bag[j] = t; }
       if (run.last && run.bag[0] === run.last && run.bag.length > 1) run.bag.push(run.bag.shift());
     }
     var id = run.bag.shift(); run.last = id;
     return gameById(id);
   }
   function levelFor(i) {
-    if (run.mode === 'endless') return Math.min(3, 1 + Math.floor(i / 5));
+    if (!isFinite(run.n)) return Math.min(3, 1 + Math.floor(i / 5));
     var n = run.n; return i < n / 3 ? 1 : i < (2 * n) / 3 ? 2 : 3;
   }
 
@@ -189,6 +199,9 @@
       level: level, U: U, sfx: sfx,
       reduce: function () { return store.d.reduce; },
       isDone: function () { return won || dead; },
+      misses: [],
+      /* Lernspiele melden Fehler mit einem Merksatz: kostet Punkte, landet in der Wiederholungsliste */
+      miss: function (note) { ctx.misses.push(note || ''); },
       status: function (t, kind) { var s = $('#status'); s.textContent = t || ''; s.className = 'status' + (kind ? ' ' + kind : ''); },
       timeout: function (fn, ms) { var id = setTimeout(function () { if (!dead) fn(); }, ms); timers.push(id); return id; },
       interval: function (fn, ms) { var id = setInterval(function () { if (!dead) fn(); }, ms); timers.push(id); return id; },
@@ -232,7 +245,7 @@
     updateHud();
     var box = overlay(
       '<div class="intro">' + tileHtml(g, 'xl float') +
-      '<p class="eyebrow">' + (run.practice ? 'Übung' : 'Minispiel ' + (i + 1) + (isFinite(run.n) ? ' von ' + run.n : '')) + ' · <span class="lvl" data-l="' + level + '">' + LVL[level] + '</span></p>' +
+      '<p class="eyebrow">' + (run.practice ? 'Übung' : (run.set === 'bwl' ? 'Aufgabe ' : 'Minispiel ') + (i + 1) + (isFinite(run.n) ? ' von ' + run.n : '')) + ' · <span class="lvl" data-l="' + level + '">' + LVL[level] + '</span></p>' +
       '<h2>' + U.esc(g.name) + '</h2><p class="how">' + U.esc(typeof g.how === 'function' ? g.how(level) : g.how) + '</p>' +
       '<button class="btn primary big" type="button" data-go data-autofocus>' + U.icon('i-play') + '<span>Los geht’s</span></button></div>',
       { cls: 'pop', onEsc: function () { go(); } });
@@ -253,35 +266,48 @@
   }
   function stopTick() { if (tick) clearInterval(tick); tick = null; }
 
-  function scoreFor(g, level, sec) {
+  function scoreFor(g, level, sec, misses) {
     var par = (g.par || 40) * (0.8 + level * 0.35);
     var base = 100 + (level - 1) * 50;
     var bonus = Math.max(0, Math.round(100 * (1 - sec / par)));
-    return { base: base, bonus: bonus, total: base + bonus };
+    var minus = Math.min(base - 20, (misses || 0) * 20);
+    return { base: base, bonus: bonus, minus: minus, total: base + bonus - minus };
+  }
+  function notesOf(list) {
+    var seen = {}, out = [];
+    list.forEach(function (n) { if (n && !seen[n]) { seen[n] = 1; out.push(n); } });
+    return out;
+  }
+  function notesHtml(notes, max) {
+    if (!notes.length) return '';
+    return '<div class="review"><h3>' + U.icon('i-eye') + '<span>Zum Wiederholen</span></h3><ul>' +
+      notes.slice(0, max || 8).map(function (n) { return '<li>' + U.esc(n) + '</li>'; }).join('') + '</ul></div>';
   }
 
   function finishRound(skipped) {
     if (!cur || !run) return;
     var sec = (performance.now() - cur.t0) / 1000, g = cur.game, level = cur.level;
     cur.ctx.destroy(); stopTick();
-    var sc = skipped ? { base: 0, bonus: 0, total: 0 } : scoreFor(g, level, sec);
+    var misses = cur.ctx.misses.slice();
+    var sc = skipped ? { base: 0, bonus: 0, minus: 0, total: 0 } : scoreFor(g, level, sec, misses.length);
     run.time += sec; run.score += sc.total;
-    run.log.push({ id: g.id, level: level, sec: sec, pts: sc.total, skipped: skipped });
+    run.log.push({ id: g.id, level: level, sec: sec, pts: sc.total, skipped: skipped, misses: misses });
     run.i++;
     if (!skipped) { store.d.played[g.id] = (store.d.played[g.id] || 0) + 1; store.save(); }
     updateHud();
     cur = null;
-    if (run.practice) return practiceDone(g, level, sec, sc, skipped);
+    if (run.practice) return practiceDone(g, level, sec, sc, skipped, misses);
     var last = run.i >= run.n;
     if (!skipped) confetti(60);
     var box = overlay(
       '<div class="result">' +
-      (skipped ? '<div class="res-ico skip">' + U.icon('i-skip') + '</div><h2>Übersprungen</h2><p class="how">Kein Problem – weiter geht’s mit dem nächsten Rätsel.</p>'
+      (skipped ? '<div class="res-ico skip">' + U.icon('i-skip') + '</div><h2>Übersprungen</h2><p class="how">Kein Problem – weiter geht’s mit ' + (run.set === 'bwl' ? 'der nächsten Aufgabe' : 'dem nächsten Rätsel') + '.</p>'
         : '<div class="res-ico">' + starsSvg(sc.bonus) + '</div><h2>' + U.esc(g.name) + ' gelöst!</h2>' +
-        '<dl class="pts"><div><dt>Gelöst (' + LVL[level] + ')</dt><dd>+' + sc.base + '</dd></div><div><dt>Tempo-Bonus · ' + fmt(sec) + '</dt><dd>+' + sc.bonus + '</dd></div><div class="sum"><dt>Gesamt bisher</dt><dd data-count="' + run.score + '">' + (run.score - sc.total) + '</dd></div></dl>') +
+        '<dl class="pts"><div><dt>Gelöst (' + LVL[level] + ')</dt><dd>+' + sc.base + '</dd></div><div><dt>Tempo-Bonus · ' + fmt(sec) + '</dt><dd>+' + sc.bonus + '</dd></div>' +
+        (sc.minus ? '<div class="minus"><dt>' + misses.length + ' Fehler</dt><dd>−' + sc.minus + '</dd></div>' : '') + '<div class="sum"><dt>Gesamt bisher</dt><dd data-count="' + run.score + '">' + (run.score - sc.total) + '</dd></div></dl>' + notesHtml(notesOf(misses), 3)) +
       '<div class="row">' +
-      (run.mode === 'endless' ? '<button class="btn ghost" type="button" data-end>' + U.icon('i-flag') + '<span>Beenden</span></button>' : '') +
-      '<button class="btn primary big" type="button" data-next data-autofocus>' + U.icon(last ? 'i-trophy' : 'i-next') + '<span>' + (last ? 'Zum Ergebnis' : 'Nächstes Rätsel') + '</span></button></div></div>',
+      (!isFinite(run.n) ? '<button class="btn ghost" type="button" data-end>' + U.icon('i-flag') + '<span>Beenden</span></button>' : '') +
+      '<button class="btn primary big" type="button" data-next data-autofocus>' + U.icon(last ? 'i-trophy' : 'i-next') + '<span>' + (last ? 'Zum Ergebnis' : run.set === 'bwl' ? 'Nächste Aufgabe' : 'Nächstes Rätsel') + '</span></button></div></div>',
       { cls: 'pop', onEsc: function () { next(); } });
     countUp($('[data-count]', box));
     function next() { closeOverlay(); if (last) endRun(); else startRound(); }
@@ -305,12 +331,12 @@
     (function f(t) { var k = Math.min(1, (t - t0) / 700); node.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
   }
 
-  function practiceDone(g, level, sec, sc, skipped) {
+  function practiceDone(g, level, sec, sc, skipped, misses) {
     if (!skipped) confetti(50);
     var box = overlay(
       '<div class="result"><div class="res-ico">' + (skipped ? U.icon('i-skip') : starsSvg(sc.bonus)) + '</div>' +
       '<h2>' + (skipped ? 'Abgebrochen' : U.esc(g.name) + ' gelöst!') + '</h2>' +
-      (skipped ? '' : '<p class="how">Zeit: <b class="num">' + fmt(sec) + '</b> · ' + sc.total + ' Punkte (' + LVL[level] + ')</p>') +
+      (skipped ? '' : '<p class="how">Zeit: <b class="num">' + fmt(sec) + '</b> · ' + sc.total + ' Punkte (' + LVL[level] + ')' + (g.set === 'bwl' ? (misses.length ? ' · ' + misses.length + ' Fehler' : ' · fehlerfrei') : '') + '</p>' + notesHtml(notesOf(misses), 5)) +
       '<div class="row"><button class="btn ghost" type="button" data-menu>' + U.icon('i-home') + '<span>Zum Menü</span></button>' +
       '<button class="btn primary big" type="button" data-again data-autofocus>' + U.icon('i-restart') + '<span>Noch einmal</span></button></div></div>',
       { cls: 'pop', onEsc: function () { closeOverlay(); toMenu(); } });
@@ -334,8 +360,9 @@
       '<div class="kpis"><div><b class="num" data-count="' + r.score + '">0</b><span>Punkte</span></div><div><b class="num">' + solved + '/' + r.log.length + '</b><span>gelöst</span></div><div><b class="num">' + fmt(r.time) + '</b><span>Zeit</span></div></div>' +
       (best && !isBest ? '<p class="how">Dein Rekord: <b class="num">' + best.score + '</b> Punkte</p>' : '') +
       '<ol class="log">' + rows + '</ol>' +
+      notesHtml(notesOf([].concat.apply([], r.log.map(function (l) { return l.misses || []; }))), 8) +
       '<div class="row"><button class="btn ghost" type="button" data-menu>' + U.icon('i-home') + '<span>Zum Menü</span></button>' +
-      '<button class="btn primary big" type="button" data-again data-autofocus>' + U.icon('i-restart') + '<span>Neue Rallye</span></button></div></div>',
+      '<button class="btn primary big" type="button" data-again data-autofocus>' + U.icon('i-restart') + '<span>' + (r.set === 'bwl' ? 'Neue Runde' : 'Neue Rallye') + '</span></button></div></div>',
       { cls: 'pop wide', onEsc: function () { closeOverlay(); toMenu(); } });
     countUp($('[data-count]', box));
     $('[data-menu]', box).addEventListener('click', function () { closeOverlay(); toMenu(); });
@@ -365,17 +392,18 @@
       var h = ''; for (var i = 0; i < run.n; i++) { var l = run.log[i]; h += '<i class="' + (l ? (l.skipped ? 'sk' : 'ok') : i === run.i ? 'now' : '') + '"></i>'; }
       bar.innerHTML = h;
     }
-    $('#btnEnd').hidden = !(run && run.mode === 'endless' && !run.practice);
+    $('#btnEnd').hidden = !(run && !isFinite(run.n) && !run.practice);
   }
 
   /* ---------- Starten ---------- */
   function startRun(mode) {
-    run = { mode: mode, n: MODES[mode].n, i: 0, score: 0, time: 0, log: [], bag: [], last: null };
+    var M = MODES[mode];
+    run = { mode: mode, n: M.n, set: M.set || 'puzzle', only: M.only || null, i: 0, score: 0, time: 0, log: [], bag: [], last: null };
     $('#tTotal').textContent = '00:00';
     startRound();
   }
   function practice(id, level) {
-    run = { practice: true, mode: 'practice', n: 1, i: 0, score: 0, time: 0, log: [], bag: [id], level: level };
+    run = { practice: true, mode: 'practice', set: gameById(id).set, n: 1, i: 0, score: 0, time: 0, log: [], bag: [id], level: level };
     startRound();
   }
   function toMenu() {
@@ -383,7 +411,7 @@
     stopTick(); run = null; show('menu'); renderMenu();
   }
   function askLeave() {
-    var box = overlay('<div class="result"><h2>Rallye verlassen?</h2><p class="how">' + (run && !run.practice ? 'Dein Fortschritt in dieser Rallye geht verloren.' : 'Dieses Rätsel wird abgebrochen.') + '</p>' +
+    var box = overlay('<div class="result"><h2>' + (run && run.set === 'bwl' && !run.practice ? 'Training verlassen?' : 'Rallye verlassen?') + '</h2><p class="how">' + (run && !run.practice ? 'Dein Fortschritt in dieser Runde geht verloren.' : 'Diese Aufgabe wird abgebrochen.') + '</p>' +
       '<div class="row"><button class="btn ghost" type="button" data-stay data-autofocus>' + U.icon('i-play') + '<span>Weiterspielen</span></button>' +
       '<button class="btn danger" type="button" data-leave>' + U.icon('i-home') + '<span>Zum Menü</span></button></div></div>', { cls: 'pop', onEsc: function () { closeOverlay(); } });
     $('[data-stay]', box).addEventListener('click', closeOverlay);
@@ -397,15 +425,19 @@
       var m = b.dataset.mode, best = store.d.best[m], el = $('.best', b);
       el.innerHTML = best ? U.icon('i-trophy') + '<span>Rekord <b class="num">' + best.score + '</b></span>' : '<span>noch kein Rekord</span>';
     });
-    $('#gameCount').textContent = GAMES.length;
-    $('#gallery').innerHTML = GAMES.map(function (g) {
+    $('#gameCount').textContent = inSet('puzzle').length;
+    $('#gallery').innerHTML = galleryHtml(inSet('puzzle'));
+    $('#bwlGallery').innerHTML = galleryHtml(inSet('bwl'));
+    syncSettings();
+  }
+  function galleryHtml(list) {
+    return list.map(function (g) {
       var n = store.d.played[g.id] || 0;
       return '<li><button class="gcard" type="button" data-practice="' + g.id + '" style="--c1:' + g.c[0] + ';--c2:' + g.c[1] + '">' +
         tileHtml(g) + '<span class="gtxt"><b>' + U.esc(g.name) + '</b><small>' + U.esc(g.short) + '</small></span>' +
         (n ? '<span class="played" title="' + n + '× gelöst">' + U.icon('i-check') + '<span class="num">' + n + '</span></span>' : '') +
         '</button></li>';
     }).join('');
-    syncSettings();
   }
   function syncSettings() {
     var s = $('#btnSound'); s.setAttribute('aria-pressed', String(store.d.sound));
@@ -446,11 +478,11 @@
     defs(); sky();
     $$('.collection-link').forEach(function (a) { a.href = COLLECTION; });
     $$('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { tone(520, 0.08, 'triangle', 0.06); startRun(b.dataset.mode); }); });
-    $('#gallery').addEventListener('click', function (e) { var b = e.target.closest('[data-practice]'); if (b) practice(b.dataset.practice, practiceLevel); });
+    $$('.gallery').forEach(function (gal) { gal.addEventListener('click', function (e) { var b = e.target.closest('[data-practice]'); if (b) practice(b.dataset.practice, practiceLevel); }); });
     $$('[data-plevel]').forEach(function (b) {
       b.addEventListener('click', function () {
         practiceLevel = +b.dataset.plevel;
-        $$('[data-plevel]').forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); });
+        $$('[data-plevel]').forEach(function (x) { x.setAttribute('aria-checked', String(+x.dataset.plevel === practiceLevel)); });
       });
     });
     $('#btnSound').addEventListener('click', function () { store.d.sound = !store.d.sound; store.save(); syncSettings(); tone(660, 0.08); });

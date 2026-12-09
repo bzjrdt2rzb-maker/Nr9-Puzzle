@@ -1,0 +1,1004 @@
+/* Rätsel-Rallye – BWL-Klausurtraining.
+   Lernspiele zur Vorlesung „Einführung in die BWL“ (DHBW Mannheim, WiSe 2026).
+   Jedes Spiel meldet sich wie die Minispiele über RR.register() an, aber mit set: 'bwl'.
+   Schwerpunkte laut Dozent: Entscheidungsregeln bei Ungewissheit („muss können“) und
+   Bilanz aus einem Fließtext aufstellen – diese Spiele haben weight > 1 und kommen öfter dran.
+   Regeln unter Risiko kommen in der Klausur nicht dran und werden deshalb nicht abgefragt.
+   ctx.miss(merksatz) zählt einen Fehler (kostet Punkte) und sammelt den Merksatz für die Wiederholungsliste. */
+(function () {
+  'use strict';
+  var RR = window.RR, U = RR.U, $ = U.$, $$ = U.$$, esc = U.esc;
+  function reg(g) { g.set = 'bwl'; RR.register(g); }
+
+  /* ---------- Zahlen ---------- */
+  function fmt(n, d) { return Number(n).toLocaleString('de-DE', { maximumFractionDigits: d == null ? 2 : d }); }
+  function eur(n) { return fmt(n) + ' €'; }
+  function r2(n) { return Math.round(n * 100) / 100; }
+  function sum(a) { return a.reduce(function (s, v) { return s + v; }, 0); }
+  function min(a) { return Math.min.apply(null, a); }
+  function max(a) { return Math.max.apply(null, a); }
+  /* „1.600.000“, „116,5“, „-19,8 €“, „20 %“ → Zahl */
+  function parseNum(s) {
+    s = String(s || '').replace(/[\s€%]/g, '').replace(/[−–]/g, '-');
+    if (!s) return NaN;
+    if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    return s === '' || s === '-' ? NaN : Number(s);
+  }
+  function near(a, b, tol) { return Math.abs(a - b) <= (tol == null ? 0.01 : tol); }
+
+  /* ---------- Ziehen & Ablegen (Maus, Touch) oder Antippen + Ziel antippen (auch per Tastatur) ---------- */
+  function dnd(root, x, onDrop) {
+    var sel = null, drag = null, swallow = false;
+    function pick(chip) {
+      if (sel) sel.classList.remove('sel');
+      sel = chip && chip !== sel ? chip : null;
+      if (sel) sel.classList.add('sel');
+      root.classList.toggle('picking', !!sel);
+    }
+    function drop(chip, zone) {
+      pick(null);
+      if (!chip || !zone || chip.disabled) return;
+      onDrop(chip, zone);
+    }
+    root.addEventListener('click', function (e) {
+      if (swallow || x.isDone()) return;
+      var chip = e.target.closest('.chip');
+      if (chip && root.contains(chip) && !chip.disabled) { x.sfx.tap(); pick(chip); return; }
+      var zone = e.target.closest('[data-zone]');
+      if (zone && sel) drop(sel, zone);
+    });
+    root.addEventListener('keydown', function (e) {
+      var zone = e.target.closest('[data-zone]');
+      if (zone && (e.key === 'Enter' || e.key === ' ') && e.target === zone) { e.preventDefault(); if (sel) drop(sel, zone); }
+      if (e.key === 'Escape') pick(null);
+    });
+    root.addEventListener('pointerdown', function (e) {
+      var chip = e.target.closest('.chip');
+      if (!chip || chip.disabled || e.button > 0 || x.isDone()) return;
+      drag = { chip: chip, x0: e.clientX, y0: e.clientY, on: false, ghost: null, over: null };
+    });
+    x.on(window, 'pointermove', function (e) {
+      if (!drag) return;
+      if (!drag.on) {
+        if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 8) return;
+        drag.on = true; pick(drag.chip);
+        var r = drag.chip.getBoundingClientRect(), g = drag.chip.cloneNode(true);
+        g.className = 'chip ghost'; g.style.width = r.width + 'px';
+        drag.dx = e.clientX - r.left; drag.dy = e.clientY - r.top;
+        document.body.appendChild(g); drag.ghost = g; drag.chip.classList.add('dragging');
+      }
+      e.preventDefault();
+      drag.py = e.clientY;
+      if (!drag.auto) drag.auto = x.interval(function () {
+        if (!drag || drag.py == null) return;
+        var edge = 90, h = window.innerHeight;
+        if (drag.py < edge) window.scrollBy(0, -Math.ceil((edge - drag.py) / 6));
+        else if (drag.py > h - edge) window.scrollBy(0, Math.ceil((drag.py - (h - edge)) / 6));
+      }, 16);
+      drag.ghost.style.transform = 'translate(' + (e.clientX - drag.dx) + 'px,' + (e.clientY - drag.dy) + 'px) rotate(-2deg)';
+      var el = document.elementFromPoint(e.clientX, e.clientY), z = el && el.closest('[data-zone]');
+      if (z && !root.contains(z)) z = null;
+      if (z !== drag.over) { if (drag.over) drag.over.classList.remove('over'); drag.over = z; if (z) z.classList.add('over'); }
+    }, { passive: false });
+    function end(e) {
+      if (!drag) return;
+      var d = drag; drag = null;
+      if (d.auto) clearInterval(d.auto);
+      if (!d.on) return;
+      d.ghost.remove(); d.chip.classList.remove('dragging');
+      if (d.over) d.over.classList.remove('over');
+      swallow = true; setTimeout(function () { swallow = false; }, 0);
+      if (e.type === 'pointerup' && d.over) drop(d.chip, d.over); else pick(null);
+    }
+    x.on(window, 'pointerup', end);
+    x.on(window, 'pointercancel', end);
+    return { clear: function () { pick(null); } };
+  }
+  function zoneAttrs(id, label) { return ' data-zone="' + id + '" role="button" tabindex="0" aria-label="' + esc(label) + '"'; }
+  function wrong(x, el, note, msg) {
+    x.sfx.err(); if (el) x.shake(el);
+    x.miss(note); x.status(msg || note, 'bad');
+  }
+
+  /* =====================================================================
+     Entscheidungsregeln bei Ungewissheit – gemeinsame Daten
+     ===================================================================== */
+  var RULES = {
+    laplace: {
+      name: 'Laplace', col: 'Ø Zeile',
+      f: 'Zeilensumme ÷ Anzahl Zustände',
+      note: 'Laplace: Alle Zustände gleich wahrscheinlich → Zeilensumme ÷ Anzahl der Umweltzustände, dann den höchsten Durchschnitt wählen.',
+      val: function (r) { return r2(sum(r) / r.length); },
+      calc: function (r) { return '(' + r.map(function (v) { return fmt(v); }).join(' + ') + ') ÷ ' + r.length + ' = ' + fmt(r2(sum(r) / r.length)); }
+    },
+    minimax: {
+      name: 'Minimax', col: 'Zeilen-Min', tap: 'min',
+      f: 'je Zeile das Minimum, davon das größte',
+      note: 'Minimax (Pessimist): In jeder Zeile das schlechteste Ergebnis (Minimum) suchen – davon das größte wählen.',
+      val: function (r) { return min(r); },
+      calc: function (r) { return 'Minimum der Zeile = ' + fmt(min(r)); }
+    },
+    maximax: {
+      name: 'Maximax', col: 'Zeilen-Max', tap: 'max',
+      f: 'je Zeile das Maximum, davon das größte',
+      note: 'Maximax (Optimist): In jeder Zeile das beste Ergebnis (Maximum) suchen – davon das größte wählen.',
+      val: function (r) { return max(r); },
+      calc: function (r) { return 'Maximum der Zeile = ' + fmt(max(r)); }
+    },
+    hurwicz: {
+      name: 'Hurwicz', col: 'Hu-Wert',
+      f: 'Hu = min · (1 − λ) + max · λ',
+      note: 'Hurwicz: Hu = Zeilenminimum · (1 − λ) + Zeilenmaximum · λ (λ = Optimismusparameter), dann den höchsten Hu-Wert wählen.',
+      val: function (r, l) { return r2(min(r) * (1 - l) + max(r) * l); },
+      calc: function (r, l) { return fmt(min(r)) + ' · ' + fmt(r2(1 - l)) + ' + ' + fmt(max(r)) + ' · ' + fmt(l) + ' = ' + fmt(r2(min(r) * (1 - l))) + ' + ' + fmt(r2(max(r) * l)) + ' = ' + fmt(r2(min(r) * (1 - l) + max(r) * l)); }
+    }
+  };
+  function ruleName(id, lam) { return RULES[id].name + (id === 'hurwicz' ? ' (λ = ' + fmt(lam) + ')' : ''); }
+  function winner(M, id, lam) {
+    var v = M.map(function (r) { return RULES[id].val(r, lam); }), m = max(v);
+    return v.filter(function (q) { return q === m; }).length === 1 ? v.indexOf(m) : -1;
+  }
+  var SCEN = [
+    { t: 'Eisdiele plant den Sommer', a: ['Großes Sortiment', 'Kleiner Stand', 'Eiswagen', 'Café-Ecke'], u: ['Hitzesommer', 'durchwachsen', 'Regensommer', 'Kälteeinbruch'] },
+    { t: 'Start-up wählt sein Produkt', a: ['E-Bike', 'E-Scooter', 'Lastenrad', 'Abo-Modell'], u: ['Boom', 'Stagnation', 'Krise', 'neue Gesetze'] },
+    { t: 'Bäckerei sucht einen Standort', a: ['Innenstadt', 'Bahnhof', 'Gewerbegebiet', 'Vorort'], u: ['viel Laufkundschaft', 'normal', 'Baustelle', 'Konkurrenz eröffnet'] },
+    { t: 'Festival-Veranstalter plant', a: ['Open Air', 'Halle', 'Hybrid', 'Kleinkunst'], u: ['Sonne', 'Wolken', 'Gewitter', 'Hitzewelle'] },
+    { t: 'Modelabel wählt die Kollektion', a: ['Trendlinie', 'Klassiker', 'Öko-Linie', 'Sportmode'], u: ['Trend trifft', 'normal', 'Flaute', 'Lieferengpass'] }
+  ];
+  function genMatrix(nA, nU, lo, hi, laplace) {
+    var M = [];
+    for (var a = 0; a < nA; a++) {
+      var r = [];
+      for (var u = 0; u < nU; u++) r.push(U.range(lo / 10, hi / 10) * 10);
+      if (laplace) { var k = 0; while ((sum(r) / 10) % nU !== 0 && k++ < nU) r[nU - 1] += 10; }
+      M.push(r);
+    }
+    return M;
+  }
+  function mxHead(sc, nU, extra) {
+    return '<thead><tr><th scope="col"><span class="sr">Alternative</span></th>' +
+      U.seq(nU).map(function (u) { return '<th scope="col"><b>U' + (u + 1) + '</b><small>' + esc(sc.u[u]) + '</small></th>'; }).join('') +
+      (extra || '') + '</tr></thead>';
+  }
+  function altHead(sc, a, btn) {
+    var inner = '<b>A' + (a + 1) + '</b><small>' + esc(sc.a[a]) + '</small>';
+    return '<th scope="row">' + (btn ? '<button type="button" class="alt" data-alt="' + a + '" disabled>' + inner + '</button>' : '<span class="alt">' + inner + '</span>') + '</th>';
+  }
+
+  /* =====================================================================
+     1. Entscheidungsmatrix durchrechnen  (Klausur: „muss können!!“)
+     ===================================================================== */
+  reg({
+    id: 'ungewiss', name: 'Entscheidungsmatrix', short: 'Laplace, Minimax, Maximax, Hurwicz', c: ['#ffe08a', '#f59e0b'], par: 90, weight: 3,
+    how: 'Entscheidung bei Ungewissheit: Wende die angegebene Regel auf die Ergebnismatrix an. Erst die Entscheidungswerte je Alternative bestimmen (Zelle antippen oder Wert eintippen), dann die beste Alternative wählen.',
+    make: function (b, x) {
+      var L = x.level, nA = L === 3 ? 4 : 3, nU = L === 1 ? 3 : 4;
+      var pool = L === 1 ? ['maximax', 'minimax', 'laplace'] : L === 2 ? ['maximax', 'minimax', 'laplace', 'hurwicz'] : ['hurwicz', 'laplace', 'hurwicz', 'minimax'];
+      var rule = U.pick(pool), R = RULES[rule], lam = U.pick(L === 3 ? [0.25, 0.3, 0.7, 0.75, 0.4] : [0.2, 0.4, 0.5, 0.6, 0.8]);
+      var lo = L === 3 ? -100 : 0, hi = L === 1 ? 250 : 300, M, w, tries = 0;
+      do {
+        M = genMatrix(nA, nU, lo, hi, rule === 'laplace'); w = winner(M, rule, lam);
+        var others = Object.keys(RULES).filter(function (k) { return k !== rule; }).map(function (k) { return winner(M, k, lam); });
+      } while ((w < 0 || others.every(function (o) { return o === w; })) && tries++ < 400);
+      var vals = M.map(function (r) { return R.val(r, lam); }), sc = U.pick(SCEN), tap = !!R.tap;
+      var done = vals.map(function () { return false; }), errs = vals.map(function () { return 0; }), phase = 1;
+
+      b.innerHTML = '<div class="bw bw-mx">' +
+        '<div class="mx-case"><span class="eyebrow">' + esc(sc.t) + ' · Gewinne in T€</span>' +
+        '<div class="rulebox"><b>' + esc(ruleName(rule, lam)) + '</b><span>' + esc(R.f) + '</span></div></div>' +
+        '<div class="mx-wrap"><table class="mx">' + mxHead(sc, nU, '<th scope="col" class="mxv">' + esc(R.col) + '</th>') + '<tbody>' +
+        M.map(function (r, a) {
+          return '<tr data-r="' + a + '">' + altHead(sc, a, true) + r.map(function (v, u) {
+            return '<td>' + (tap ? '<button type="button" class="cell num" data-r="' + a + '" data-u="' + u + '">' + fmt(v) + '</button>' : '<span class="cell num">' + fmt(v) + '</span>') + '</td>';
+          }).join('') + '<td class="mxv">' + (tap ? '<span class="rv num">?</span>' : '<input class="rin num" inputmode="decimal" autocomplete="off" data-r="' + a + '" aria-label="' + esc(R.col) + ' für A' + (a + 1) + '" placeholder="?">') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        (tap ? '' : '<div class="row"><button type="button" class="btn primary small" data-check>' + U.icon('i-check') + '<span>Werte prüfen</span></button></div>') +
+        '<p class="hint" aria-live="polite"></p></div>';
+      var hint = $('.hint', b);
+
+      function toPhase2() {
+        phase = 2; x.sfx.ok();
+        $$('.alt', b).forEach(function (el) { el.disabled = false; });
+        var cb = $('[data-check]', b); if (cb) cb.hidden = true;
+        b.querySelector('.bw-mx').classList.add('pick');
+        x.status('Alle Werte stehen. Welche Alternative wählst du nach ' + R.name + '?');
+        $('.alt', b).focus();
+      }
+      function rowDone(a, how) {
+        done[a] = true;
+        var tr = $('tr[data-r="' + a + '"]', b); tr.classList.add('ok');
+        if (tap) $('.rv', tr).textContent = fmt(vals[a]);
+        else { var inp = $('.rin', tr); inp.value = fmt(vals[a]); inp.disabled = true; }
+        if (how) hint.textContent = how;
+        if (done.every(Boolean)) x.timeout(toPhase2, 350);
+      }
+      function check() {
+        if (phase !== 1 || x.isDone()) return;
+        var bad = 0, first = null;
+        $$('.rin', b).forEach(function (inp) {
+          var a = +inp.dataset.r; if (done[a]) return;
+          var v = parseNum(inp.value);
+          if (inp.value.trim() === '') { bad++; first = first || inp; return; }
+          if (near(v, vals[a])) { rowDone(a); return; }
+          bad++; errs[a]++; first = first || inp;
+          inp.classList.remove('bad'); void inp.offsetWidth; inp.classList.add('bad');
+          if (errs[a] >= 2) { x.miss(R.note); rowDone(a, 'A' + (a + 1) + ': ' + R.calc(M[a], lam)); bad--; }
+          else { x.miss(R.note); hint.textContent = 'Tipp für A' + (a + 1) + ': ' + R.f + (rule === 'hurwicz' ? ' mit λ = ' + fmt(lam) : '') + '.'; }
+        });
+        if (bad > 0 && first) { x.sfx.err(); first.focus(); x.status('Noch nicht alles richtig – schau dir die markierten Zeilen an.', 'bad'); }
+        else if (!done.every(Boolean)) x.status('');
+      }
+      b.addEventListener('click', function (e) {
+        if (x.isDone()) return;
+        if (e.target.closest('[data-check]')) return check();
+        var c = e.target.closest('button.cell');
+        if (c && phase === 1) {
+          var a = +c.dataset.r; if (done[a]) return;
+          var v = M[a][+c.dataset.u];
+          if (v === vals[a]) { c.classList.add('hit'); x.sfx.tap(); rowDone(a); x.status(''); }
+          else wrong(x, c, R.note, 'A' + (a + 1) + ': Gesucht ist das Zeilen-' + (R.tap === 'min' ? 'Minimum (schlechtester Fall)' : 'Maximum (bester Fall)') + '.');
+          return;
+        }
+        var alt = e.target.closest('.alt');
+        if (alt && phase === 2 && !alt.disabled) {
+          var k = +alt.dataset.alt;
+          if (k === w) { alt.classList.add('win'); x.win('A' + (w + 1) + ' (' + sc.a[w] + ') – richtig nach ' + R.name + '!'); }
+          else { alt.disabled = true; wrong(x, alt, 'Zum Schluss immer die Alternative mit dem HÖCHSTEN Entscheidungswert wählen – auch bei Minimax.', 'Nicht ganz: Gewählt wird die Alternative mit dem höchsten Wert in der Spalte „' + R.col + '“.'); }
+        }
+      });
+      b.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.classList.contains('rin')) { e.preventDefault(); check(); }
+      });
+      x.status(tap ? 'Tippe in jeder Zeile den passenden Wert an.' : 'Trage für jede Alternative den Wert ein (Komma oder Punkt geht beides).');
+      if (!tap) $('.rin', b).focus();
+    }
+  });
+
+  /* =====================================================================
+     2. Wer wählt was? – Regeln den Alternativen zuordnen
+     ===================================================================== */
+  reg({
+    id: 'regeln', name: 'Wer wählt was?', short: 'Regeln zuordnen', c: ['#fdba74', '#ea580c'], par: 75, weight: 2,
+    how: 'Ziehe jede Entscheidungsregel auf die Alternative, die sie wählen würde (oder Regel antippen, dann Zeile antippen). Mehrere Regeln können dieselbe Alternative wählen.',
+    make: function (b, x) {
+      var L = x.level, nA = L === 1 ? 3 : 4, nU = L === 3 ? 4 : 3;
+      var rules = L === 1 ? ['maximax', 'minimax'] : L === 2 ? ['maximax', 'minimax', 'laplace'] : ['maximax', 'minimax', 'laplace', 'hurwicz'];
+      var lam = U.pick([0.2, 0.3, 0.4, 0.6, 0.7, 0.8]), need = Math.min(rules.length, 3), M, W, tries = 0;
+      do {
+        M = genMatrix(nA, nU, L === 3 ? -50 : 0, 300, rules.indexOf('laplace') >= 0);
+        W = rules.map(function (r) { return winner(M, r, lam); });
+        var distinct = W.filter(function (v, i) { return W.indexOf(v) === i; }).length;
+      } while ((W.indexOf(-1) >= 0 || distinct < need) && tries++ < 800);
+      var sc = U.pick(SCEN), left = rules.length;
+      b.innerHTML = '<div class="bw bw-rg"><span class="eyebrow">' + esc(sc.t) + ' · Gewinne in T€</span>' +
+        '<div class="tray">' + U.shuffle(rules.slice()).map(function (r) {
+          return '<button type="button" class="chip rule" data-rule="' + r + '"><b>' + esc(ruleName(r, lam)) + '</b><small>' + esc(RULES[r].f) + '</small></button>';
+        }).join('') + '</div>' +
+        '<div class="mx-wrap"><table class="mx">' + mxHead(sc, nU, '<th scope="col" class="mxv">gewählt von</th>') + '<tbody>' +
+        M.map(function (r, a) {
+          return '<tr class="droprow"' + zoneAttrs('a' + a, 'Alternative A' + (a + 1)) + '>' + altHead(sc, a, false) + r.map(function (v) { return '<td><span class="cell num">' + fmt(v) + '</span></td>'; }).join('') + '<td class="mxv"><div class="rslot"></div></td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+      dnd(b, x, function (chip, zone) {
+        var r = chip.dataset.rule, a = +zone.dataset.zone.slice(1), R = RULES[r];
+        if (W[rules.indexOf(r)] === a) {
+          chip.disabled = true; chip.classList.add('placed'); $('.rslot', zone).appendChild(chip); x.sfx.ok();
+          left--; x.status(ruleName(r, lam) + ' → A' + (a + 1) + '. ' + M.map(function (row, i) { return 'A' + (i + 1) + ': ' + fmt(R.val(row, lam)); }).join(' · '), 'ok');
+          if (!left) x.win('Alle Regeln richtig zugeordnet!');
+        } else {
+          wrong(x, chip, R.note, R.name + ' wählt nicht A' + (a + 1) + '. ' + R.f + '.');
+        }
+      });
+      x.status('Noch ' + left + ' Regeln zuzuordnen.');
+    }
+  });
+
+  /* =====================================================================
+     3. Bilanz-Baukasten  (Klausur: Bilanz aus einem langen Text aufstellen)
+     ===================================================================== */
+  var BIL = {
+    AV: { n: 'Anlagevermögen', side: 'A' }, UV: { n: 'Umlaufvermögen', side: 'A' },
+    EK: { n: 'Eigenkapital', side: 'P' }, FK: { n: 'Fremdkapital', side: 'P' }, X: { n: 'Nicht in die Bilanz', side: '' }
+  };
+  var POSTEN = [
+    { k: 'AV', s: 'Firmengelände mit Halle', p: 'Grundstücke und Gebäude', r: [150, 400], t: 'Dem Unternehmen gehört das Firmengelände samt Werkshalle; es steht mit {v} in den Büchern.', why: 'Grundstücke und Gebäude dienen dauerhaft dem Betrieb → Anlagevermögen (Sachanlagen).' },
+    { k: 'AV', s: 'Maschinen', p: 'Technische Anlagen und Maschinen', r: [60, 200], t: 'In der Fertigung stehen eigene Maschinen im Wert von {v}.', why: 'Maschinen werden langfristig genutzt → Anlagevermögen (Sachanlagen).' },
+    { k: 'AV', s: 'Lieferwagen', p: 'Fuhrpark', r: [20, 80], t: 'Für Auslieferungen besitzt die Firma zwei Lieferwagen im Wert von {v}.', why: 'Eigene Fahrzeuge bleiben länger im Betrieb → Anlagevermögen.' },
+    { k: 'AV', s: 'Büroeinrichtung', p: 'Betriebs- und Geschäftsausstattung', r: [10, 50], t: 'Die Büroeinrichtung samt Computern hat einen Buchwert von {v}.', why: 'Büroausstattung wird dauerhaft genutzt → Anlagevermögen (BGA).' },
+    { k: 'AV', s: 'Gekauftes Patent', p: 'Patente und Lizenzen', r: [15, 60], t: 'Vor zwei Jahren wurde ein Patent für ein Fertigungsverfahren gekauft; Wert heute {v}.', why: 'Ein gekauftes Patent ist ein immaterieller Vermögensgegenstand → Anlagevermögen.' },
+    { k: 'AV', s: 'Beteiligung am Zulieferer', p: 'Beteiligungen (Finanzanlagen)', r: [30, 120], t: 'Außerdem hält das Unternehmen dauerhaft eine Beteiligung an einem Zulieferer im Wert von {v}.', why: 'Dauerhaft gehaltene Beteiligungen sind Finanzanlagen → Anlagevermögen.' },
+    { k: 'UV', s: 'Rohstoffe im Lager', p: 'Roh-, Hilfs- und Betriebsstoffe', r: [10, 60], t: 'Im Lager liegen Rohstoffe für {v}.', why: 'Rohstoffe werden bald verbraucht → Umlaufvermögen (Vorräte).' },
+    { k: 'UV', s: 'Fertige Produkte', p: 'Fertige Erzeugnisse', r: [10, 70], t: 'Fertige, noch nicht verkaufte Produkte im Wert von {v} warten auf die Auslieferung.', why: 'Fertige Erzeugnisse sollen verkauft werden → Umlaufvermögen (Vorräte).' },
+    { k: 'UV', s: 'Offene Kundenrechnungen', p: 'Forderungen aus Lieferungen und Leistungen', r: [15, 90], t: 'Kunden haben bereits gelieferte Ware im Wert von {v} noch nicht bezahlt.', why: 'Noch nicht bezahlte Kundenrechnungen sind Forderungen → Umlaufvermögen.' },
+    { k: 'UV', s: 'Guthaben auf dem Geschäftskonto', p: 'Bankguthaben', r: [10, 80], t: 'Auf dem Geschäftskonto bei der Hausbank liegen {v}.', why: 'Bankguthaben sind flüssige Mittel → Umlaufvermögen.' },
+    { k: 'UV', s: 'Bargeld', p: 'Kasse', r: [1, 8], t: 'In der Kasse befinden sich {v} Bargeld.', why: 'Bargeld (Kasse) gehört zu den flüssigen Mitteln → Umlaufvermögen.' },
+    { k: 'UV', s: 'Kurzfristig gekaufte Aktien', p: 'Wertpapiere des Umlaufvermögens', r: [5, 40], t: 'Überschüssiges Geld wurde kurzfristig in Aktien angelegt ({v}); sie sollen bald wieder verkauft werden.', why: 'Nur kurzfristig gehaltene Wertpapiere → Umlaufvermögen (dauerhafte wären Finanzanlagen).' },
+    { k: 'FK', s: 'Bankdarlehen', p: 'Verbindlichkeiten gegenüber Kreditinstituten', t: 'Für den Kauf der Halle wurde ein Bankdarlehen aufgenommen, das noch mit {v} offen ist.', why: 'Ein Bankdarlehen ist geliehenes Geld → Fremdkapital (Verbindlichkeiten ggü. Kreditinstituten).' },
+    { k: 'FK', s: 'Offene Lieferantenrechnungen', p: 'Verbindlichkeiten aus Lieferungen und Leistungen', t: 'Rechnungen von Lieferanten über {v} sind noch nicht bezahlt.', why: 'Unbezahlte Lieferantenrechnungen sind Schulden → Fremdkapital (Verbindlichkeiten aus LuL).' },
+    { k: 'FK', s: 'Rückstellung für Rechtsstreit', p: 'Rückstellungen', t: 'Für einen laufenden Rechtsstreit wurde eine Rückstellung von {v} gebildet.', why: 'Rückstellungen sind ungewisse Verbindlichkeiten → Fremdkapital.' },
+    { k: 'FK', s: 'Darlehen eines Geschäftspartners', p: 'Sonstige Verbindlichkeiten', t: 'Ein befreundeter Geschäftspartner hat ein Darlehen gegeben, von dem noch {v} zurückzuzahlen sind.', why: 'Auch ein privates Darlehen muss zurückgezahlt werden → Fremdkapital.' },
+    { k: 'X', s: 'Umsatzerlöse des Jahres', p: 'GuV: Ertrag', r: [200, 900], t: 'Im abgelaufenen Jahr erzielte das Unternehmen Umsatzerlöse von {v}.', why: 'Umsatzerlöse sind ein Ertrag (Stromgröße über das Jahr) → GuV, nicht Bilanz.' },
+    { k: 'X', s: 'Löhne und Gehälter des Jahres', p: 'GuV: Aufwand', r: [80, 400], t: 'Für Löhne und Gehälter wurden im Jahr {v} ausgegeben.', why: 'Personalaufwand ist eine Stromgröße → GuV, nicht Bilanz.' },
+    { k: 'X', s: 'Gemietetes Außenlager', p: 'gehört nicht dem Unternehmen', r: [10, 40], t: 'Zusätzlich nutzt die Firma ein gemietetes Außenlager, das einen Wert von {v} hat.', why: 'Gemietetes gehört dem Vermieter, nicht dem Unternehmen → nicht in die eigene Bilanz (nur die Miete ist Aufwand).' },
+    { k: 'X', s: 'Abschreibungen des Jahres', p: 'GuV: Aufwand', r: [5, 40], t: 'Die Abschreibungen des Geschäftsjahres betrugen {v}.', why: 'Abschreibungen sind Aufwand des Jahres → GuV. In der Bilanz steht nur der Restbuchwert.' },
+    { k: 'X', s: 'Geplanter Maschinenkauf', p: 'noch nicht gekauft', r: [40, 150], t: 'Im nächsten Jahr soll eine weitere Maschine für {v} angeschafft werden.', why: 'Was erst geplant ist, gehört am Stichtag noch nicht zum Vermögen → nicht in die Bilanz.' }
+  ];
+  var FIRMEN = ['Müller Metallbau GmbH', 'Sonnenhof Bäckerei GmbH', 'Kurpfalz Druck GmbH', 'Neckar Möbelwerkstatt GmbH', 'Rheinblick Fahrradbau GmbH', 'Quadrate Kaffeerösterei GmbH'];
+
+  reg({
+    id: 'bilanz', name: 'Bilanz-Baukasten', short: 'Bilanz aus Text aufstellen', c: ['#5eead4', '#0e9f9a'], par: 120, weight: 3,
+    how: function (l) {
+      return 'Lies den Text und ordne jeden Posten der richtigen Bilanzseite zu: Anlage- oder Umlaufvermögen (Aktiva), Eigen- oder Fremdkapital (Passiva)' +
+        (l > 1 ? ' – oder „nicht in die Bilanz“' : '') + '. Ziehen oder antippen.' + (l === 3 ? ' Das Eigenkapital steht nicht im Text: Berechne es zum Schluss.' : '') + ' Aktiva = Passiva!';
+    },
+    make: function (b, x) {
+      var L = x.level, cnt = [{ AV: 2, UV: 2, FK: 1, X: 0 }, { AV: 3, UV: 3, FK: 2, X: 1 }, { AV: 3, UV: 4, FK: 3, X: 2 }][L - 1];
+      var items = [];
+      ['AV', 'UV', 'FK', 'X'].forEach(function (k) {
+        U.shuffle(POSTEN.filter(function (p) { return p.k === k; })).slice(0, cnt[k]).forEach(function (p) { items.push({ p: p, k: k, v: p.r ? U.range(p.r[0], p.r[1]) * 1000 : 0 }); });
+      });
+      var aktiva = sum(items.filter(function (i) { return i.k === 'AV' || i.k === 'UV'; }).map(function (i) { return i.v; }));
+      var fkItems = items.filter(function (i) { return i.k === 'FK'; }), fk = Math.round(aktiva * (0.35 + Math.random() * 0.3) / 1000) * 1000, restFk = fk;
+      fkItems.forEach(function (it, j) {
+        it.v = j === fkItems.length - 1 ? restFk : Math.max(1000, Math.round(restFk * (0.3 + Math.random() * 0.4) / 1000) * 1000);
+        restFk -= it.v;
+      });
+      var ek = aktiva - fk;
+      var ekItem = { p: { k: 'EK', s: 'Kapital der Gesellschafter', p: 'Eigenkapital', t: 'Die Gesellschafter haben dem Unternehmen insgesamt {v} Eigenkapital zur Verfügung gestellt bzw. darin belassen.', why: 'Kapital der Eigentümer (Einlagen, einbehaltene Gewinne) → Eigenkapital.' }, k: 'EK', v: ek };
+      if (L < 3) items.push(ekItem);
+      items.forEach(function (it, i) { it.id = i; });
+      var firm = U.pick(FIRMEN), story = U.shuffle(items.slice()).map(function (it) { return esc(it.p.t).replace('{v}', '<b>' + eur(it.v) + '</b>'); });
+      if (L === 3) story.push('Das Eigenkapital wird im Text nicht genannt – es ergibt sich als Differenz.');
+      var placed = 0, total = items.length, sums = { AV: 0, UV: 0, EK: 0, FK: 0 };
+
+      function zone(k, extra) {
+        return '<div class="bz z-' + k + '"' + zoneAttrs(k, BIL[k].n) + '><div class="bz-h"><b>' + BIL[k].n + '</b><span class="num" data-sum="' + k + '">' + (k === 'X' ? '' : '0 €') + '</span></div><ul class="bz-l"></ul>' + (extra || '') + '</div>';
+      }
+      b.innerHTML = '<div class="bw bw-bil">' +
+        '<article class="story"><h4>' + esc(firm) + ' · Stichtag 31.12.</h4><p>' + story.join(' ') + '</p></article>' +
+        '<div class="tray" aria-label="Posten aus dem Text">' + U.shuffle(items.slice()).map(function (it) {
+          return '<button type="button" class="chip" data-id="' + it.id + '"><span>' + esc(it.p.s) + '</span><b class="num">' + eur(it.v) + '</b></button>';
+        }).join('') + '</div>' +
+        '<div class="tkonto"><div class="side"><div class="sh"><b>Aktiva</b><small>Wofür wird das Kapital verwendet?</small></div>' + zone('AV') + zone('UV') +
+        '<div class="tot"><span>Summe Aktiva</span><b class="num" data-tot="A">0 €</b></div></div>' +
+        '<div class="side"><div class="sh"><b>Passiva</b><small>Woher kommt das Kapital?</small></div>' +
+        zone('EK', L === 3 ? '<div class="ek-in"><label for="ekIn">Eigenkapital = Aktiva − Fremdkapital</label><div class="row"><input id="ekIn" class="rin num" inputmode="decimal" autocomplete="off" placeholder="€" disabled><button type="button" class="btn primary small" data-ek disabled>' + U.icon('i-check') + '<span>Prüfen</span></button></div></div>' : '') +
+        zone('FK') + '<div class="tot"><span>Summe Passiva</span><b class="num" data-tot="P">0 €</b></div></div></div>' +
+        (cnt.X ? zone('X') : '') + '</div>';
+
+      function paint() {
+        Object.keys(sums).forEach(function (k) { var el = $('[data-sum="' + k + '"]', b); if (el) el.textContent = eur(sums[k]); });
+        var A = sums.AV + sums.UV, P = sums.EK + sums.FK;
+        $('[data-tot="A"]', b).textContent = eur(A); $('[data-tot="P"]', b).textContent = eur(P);
+        b.querySelector('.tkonto').classList.toggle('even', A === P && A > 0);
+      }
+      function finish() {
+        paint();
+        x.win('Bilanz steht: Aktiva = Passiva = ' + eur(aktiva) + '.');
+      }
+      dnd(b, x, function (chip, z) {
+        var it = items[+chip.dataset.id], k = z.dataset.zone;
+        if (k === it.k) {
+          chip.disabled = true; chip.classList.add('placed');
+          var li = document.createElement('li');
+          li.innerHTML = '<span>' + esc(it.p.p) + '</span><b class="num">' + (it.k === 'X' ? '' : eur(it.v)) + '</b>';
+          $('.bz-l', z).appendChild(li); chip.remove();
+          if (sums[k] != null) sums[k] += it.v;
+          placed++; x.sfx.ok(); paint();
+          x.status(it.p.why, 'ok');
+          if (placed === total) {
+            if (L === 3) {
+              var inp = $('#ekIn', b); inp.disabled = false; $('[data-ek]', b).disabled = false; inp.focus();
+              x.status('Alle Posten sind verbucht. Jetzt das Eigenkapital als Differenz berechnen.');
+            } else finish();
+          }
+        } else {
+          var note = it.p.why;
+          wrong(x, chip, note, '„' + it.p.s + '“ gehört nicht zu „' + BIL[k].n + '“. ' + note);
+        }
+      });
+      function checkEk() {
+        var inp = $('#ekIn', b); if (!inp || inp.disabled || x.isDone()) return;
+        var v = parseNum(inp.value);
+        if (near(v, ek, 1)) {
+          inp.disabled = true; $('[data-ek]', b).disabled = true; inp.value = eur(ek);
+          sums.EK = ek; finish();
+        } else {
+          inp.classList.remove('bad'); void inp.offsetWidth; inp.classList.add('bad');
+          wrong(x, null, 'Eigenkapital als Restgröße: EK = Summe Aktiva − Fremdkapital (Aktiva = Passiva muss immer gleich sein).',
+            'Nicht ganz. Summe Aktiva ' + eur(aktiva) + ' minus Fremdkapital ' + eur(fk) + ' = ?');
+        }
+      }
+      b.addEventListener('click', function (e) { if (e.target.closest('[data-ek]')) checkEk(); });
+      b.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'ekIn') { e.preventDefault(); checkEk(); } });
+      paint();
+      x.status(total + ' Posten zu verbuchen.');
+    }
+  });
+
+  /* =====================================================================
+     4. Rechtsform-Steckbriefe
+     ===================================================================== */
+  var RF = [
+    { n: 'Einzelunternehmen', kap: 'kein Mindestkapital', haft: 'Inhaber unbeschränkt mit Privatvermögen', leit: 'Inhaber selbst', bes: 'Zusatz „e. K.“ im Handelsregister' },
+    { n: 'GbR', kap: 'kein Mindestkapital', haft: 'alle Gesellschafter unbeschränkt', leit: 'alle Gesellschafter gemeinsam', bes: 'formfreier Vertrag, kein Gewerbebetrieb' },
+    { n: 'OHG', kap: 'kein Mindestkapital', haft: 'unmittelbar, unbeschränkt, solidarisch', leit: 'jeder Gesellschafter (Selbstorganschaft)', bes: 'betreibt ein Handelsgewerbe' },
+    { n: 'KG', kap: 'kein Mindestkapital', haft: 'Komplementär unbeschränkt, Kommanditist bis zur Einlage', leit: 'nur die Komplementäre', bes: 'Kommanditisten haben nur Kontrollrechte' },
+    { n: 'GmbH', kap: '25.000 €', haft: 'nur Gesellschaftsvermögen', leit: 'Geschäftsführer (Fremdorganschaft)', bes: 'Anteile nur per Notarvertrag übertragbar' },
+    { n: 'UG (haftungsbeschränkt)', kap: '1 €', haft: 'nur Gesellschaftsvermögen', leit: 'Geschäftsführer (wie GmbH)', bes: '25 % des Jahresüberschusses in die Rücklage' },
+    { n: 'AG', kap: '50.000 €', haft: 'nur Gesellschaftsvermögen', leit: 'Vorstand, überwacht vom Aufsichtsrat', bes: 'Hauptversammlung: eine Stimme je Aktie' },
+    { n: 'SE', kap: '120.000 €', haft: 'nur Gesellschaftsvermögen', leit: 'Vorstand + Aufsichtsrat oder Board of Directors', bes: 'Sitzverlegung in der EU ohne Auflösung' },
+    { n: 'eG', kap: 'kein festes Nennkapital', haft: 'Genossenschaftsvermögen (ggf. Nachschuss)', leit: 'Vorstand; jedes Mitglied eine Stimme', bes: 'mindestens 3 Mitglieder, fördert ihre Mitglieder' }
+  ];
+  var RF_COLS = [['kap', 'Mindestkapital'], ['haft', 'Haftung'], ['leit', 'Leitung'], ['bes', 'Besonderheit']];
+  reg({
+    id: 'rechtsform', name: 'Rechtsform-Steckbriefe', short: 'Kapital, Haftung, Leitung', c: ['#a5b4fc', '#6d43e0'], par: 90,
+    how: 'Fülle die Steckbriefe: Ziehe jedes Merkmal in die passende Zeile und Spalte (oder Merkmal antippen, dann Feld antippen).',
+    make: function (b, x) {
+      var L = x.level, nF = [3, 4, 5][L - 1], cols = RF_COLS.slice(0, [2, 3, 4][L - 1]);
+      var forms = L === 1 ? U.shuffle([RF[0], RF[4], RF[6], RF[5], RF[7]]).slice(0, 3) : U.shuffle(RF.slice()).slice(0, nF);
+      var tiles = [];
+      forms.forEach(function (f, fi) { cols.forEach(function (c) { tiles.push({ t: f[c[0]], fi: fi, c: c[0] }); }); });
+      var left = tiles.length;
+      b.innerHTML = '<div class="bw bw-rf"><div class="tray">' + U.shuffle(tiles.slice()).map(function (t, i) {
+        return '<button type="button" class="chip" data-t="' + esc(t.t) + '" data-c="' + t.c + '">' + esc(t.t) + '</button>';
+      }).join('') + '</div>' +
+        '<div class="mx-wrap"><table class="rf" style="--cols:' + cols.length + '"><thead><tr><th></th>' + cols.map(function (c) { return '<th scope="col">' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        forms.map(function (f, fi) {
+          return '<tr><th scope="row">' + esc(f.n) + '</th>' + cols.map(function (c) { return '<td class="rf-c"' + zoneAttrs(fi + ':' + c[0], f.n + ', ' + c[1]) + '></td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div></div>';
+      dnd(b, x, function (chip, z) {
+        if (z.classList.contains('filled')) return;
+        var parts = z.dataset.zone.split(':'), f = forms[+parts[0]], c = parts[1];
+        var colName = RF_COLS.filter(function (q) { return q[0] === c; })[0][1];
+        if (f[c] === chip.dataset.t) {
+          z.textContent = chip.dataset.t; z.classList.add('filled'); z.removeAttribute('tabindex'); chip.remove(); left--; x.sfx.ok();
+          x.status(f.n + ' · ' + colName + ': ' + f[c], 'ok');
+          if (!left) x.win('Alle Steckbriefe komplett!');
+        } else {
+          wrong(x, chip, f.n + ' – ' + colName + ': ' + f[c] + '.', chip.dataset.t + ' passt nicht zu „' + f.n + ' · ' + colName + '“.');
+        }
+      });
+      x.status(left + ' Merkmale zu verteilen.');
+    }
+  });
+
+  /* =====================================================================
+     5. Begriffs-Memory
+     ===================================================================== */
+  var TERMS = [
+    ['Konstitutive Entscheidung', 'grundlegende Führungsentscheidung, einmalig oder sehr selten (z. B. Rechtsform, Standort)'],
+    ['Kartell', 'vertragliche Absprache zur Wettbewerbsbeschränkung'],
+    ['Joint Venture', 'gemeinsam gegründetes, rechtlich selbständiges Gemeinschaftsunternehmen'],
+    ['Fusion', 'zwei Unternehmen werden zu einem – beide verlieren ihre Selbständigkeit'],
+    ['Konzern', 'rechtlich selbständige Unternehmen unter einheitlicher Leitung'],
+    ['Due Diligence', 'sorgfältige Prüfung des Kaufobjekts vor einer M&A-Transaktion'],
+    ['Liquidation', 'freiwillige Beendigung und Abwicklung eines Unternehmens'],
+    ['Homo oeconomicus', 'streng rationale Kunstfigur, nur auf den eigenen Vorteil bedacht'],
+    ['Maximumprinzip', 'gegebener Input → möglichst großer Output'],
+    ['Minimumprinzip', 'gegebener Output → möglichst geringer Input'],
+    ['Erfahrungsobjekt der BWL', 'der Betrieb'],
+    ['Erkenntnisobjekt der BWL', 'das Wirtschaften'],
+    ['Stabstelle', 'bereitet Entscheidungen vor, hat aber keine Weisungsbefugnis'],
+    ['Leitungsspanne', 'Anzahl der direkt unterstellten Stellen'],
+    ['Matrixorganisation', 'Stelle im Fadenkreuz von Sparten- und Funktionsleitung'],
+    ['Management by Exception', 'Führung greift nur in Ausnahmefällen ein'],
+    ['Management by Objectives', 'Führung über gemeinsam vereinbarte Ziele'],
+    ['Stammpersonal', 'Mitarbeiter, die auch bei Bedarfsrückgang nicht gekündigt werden sollen'],
+    ['Akkordlohn', 'Verdienst hängt von der produzierten Menge ab'],
+    ['Leerkosten', 'ungenutzter Teil der Fixkosten bei geringer Auslastung'],
+    ['Grenzkosten', 'Kosten der letzten produzierten Einheit (K′)'],
+    ['Fixkostendegression', 'Stückkosten sinken, wenn die Menge steigt'],
+    ['Just-in-Time', '„rollendes Lager“: Material kommt genau dann, wenn es gebraucht wird'],
+    ['ABC-Analyse', 'Material nach Wertanteil ordnen – A-Güter ≈ 80 % des Werts'],
+    ['Selbstfinanzierung', 'Gewinne einbehalten und reinvestieren (Thesaurierung)'],
+    ['Kapitalwert', 'Summe aller auf heute (t₀) abgezinsten Zahlungen'],
+    ['Cash-to-Cash-Periode', 'Zeit zwischen Zahlung an Lieferanten und Zahlung vom Kunden'],
+    ['EVA', 'Ergebnis minus Kapitalkosten = betrieblicher Übergewinn'],
+    ['Nash-Gleichgewicht', 'kein Spieler will einseitig von seiner Strategie abweichen'],
+    ['Vision', 'begeisterndes, aber realisierbares Zukunftsbild'],
+    ['Gegenstromverfahren', 'erst Rahmenplan top-down, dann Detailpläne bottom-up'],
+    ['Cash Cow', 'niedriges Marktwachstum, hoher relativer Marktanteil'],
+    ['Question Mark', 'hohes Marktwachstum, niedriger relativer Marktanteil'],
+    ['Open Innovation', 'Innovationsprozess für Kunden, Hochschulen und Partner öffnen'],
+    ['Prinzipal', 'Auftraggeber mit unvollkommener Information über den Agenten'],
+    ['Transaktionskosten', 'Kosten für Anbahnung, Vereinbarung, Abwicklung, Kontrolle, Anpassung'],
+    ['Predictive Maintenance', 'Wartung nach dem tatsächlichen Zustand, erkannt aus Sensordaten'],
+    ['Automation Bias', 'zu viel Vertrauen in die Vorschläge einer KI'],
+    ['Realisationsprinzip', 'Ertrag gilt erst bei abgeschlossener Transaktion als realisiert'],
+    ['Lenkung (Systemtheorie)', 'Kombination aus Steuerung und Regelung']
+  ];
+  reg({
+    id: 'begriffe', name: 'Begriffs-Memory', short: 'Begriff ↔ Definition', c: ['#ff9ad5', '#db2777'], par: 80,
+    how: 'Decke immer zwei Karten auf. Findest du einen Begriff und seine passende Erklärung, bleiben beide offen.',
+    make: function (b, x) {
+      var pairs = [4, 6, 8][x.level - 1], set = U.shuffle(TERMS.slice()).slice(0, pairs);
+      var deck = [];
+      set.forEach(function (p, i) { deck.push({ id: i, t: p[0], term: true }); deck.push({ id: i, t: p[1], term: false }); });
+      U.shuffle(deck);
+      b.innerHTML = '<div class="bw bw-mem" style="--n:' + (pairs > 4 ? 4 : 4) + '">' + deck.map(function (d, i) {
+        return '<button type="button" class="tcard' + (d.term ? ' term' : ' def') + '" data-i="' + i + '" aria-label="Karte ' + (i + 1) + ', verdeckt"><span class="tc-in"><span class="tc-back" aria-hidden="true">' + U.icon('g-begriffe') + '</span><span class="tc-front">' + esc(d.t) + '</span></span></button>';
+      }).join('') + '</div>';
+      var open = [], found = 0, lock = false, tries = 0;
+      b.addEventListener('click', function (e) {
+        var el = e.target.closest('.tcard'); if (!el || lock || x.isDone() || el.classList.contains('up')) return;
+        el.classList.add('up'); x.sfx.tap(); open.push(el);
+        var d = deck[+el.dataset.i]; el.setAttribute('aria-label', (d.term ? 'Begriff: ' : 'Erklärung: ') + d.t);
+        if (open.length < 2) return;
+        tries++;
+        var a = deck[+open[0].dataset.i], c = deck[+open[1].dataset.i];
+        if (a.id === c.id && a.term !== c.term) {
+          open.forEach(function (o) { o.classList.add('match'); }); open = []; found++; x.sfx.ok();
+          x.status(set[a.id][0] + ': ' + set[a.id][1], 'ok');
+          if (found === pairs) x.win('Alle ' + pairs + ' Paare gefunden!');
+        } else {
+          lock = true;
+          x.timeout(function () { open.forEach(function (o) { o.classList.remove('up'); o.setAttribute('aria-label', 'Karte ' + (+o.dataset.i + 1) + ', verdeckt'); }); open = []; lock = false; }, 1500);
+          x.status(found + ' von ' + pairs + ' Paaren · ' + tries + ' Versuche');
+        }
+      });
+      x.status('0 von ' + pairs + ' Paaren');
+    }
+  });
+
+  /* =====================================================================
+     6. Sortiermaschine – Begriffe in Fächer sortieren
+     ===================================================================== */
+  var SORTS = [
+    { t: 'Finanzierungsarten', grid: 2, b: ['Beteiligungsfinanzierung|außen · eigen', 'Kreditfinanzierung|außen · fremd', 'Selbstfinanzierung|innen · eigen', 'Rückstellungsfinanzierung|innen · fremd'],
+      note: 'Finanzierungsmatrix: Außen + Eigen = Beteiligung · Außen + Fremd = Kredit · Innen + Eigen = Selbstfinanzierung (Thesaurierung) · Innen + Fremd = Rückstellungen.',
+      i: [['Neue Aktien ausgeben', 0], ['Neuer Gesellschafter zahlt eine Einlage', 0], ['Kommanditist steigt mit Kapital ein', 0], ['Bankdarlehen aufnehmen', 1], ['Anleihe (Schuldverschreibung) ausgeben', 1], ['Lieferantenkredit nutzen', 1],
+        ['Gewinn wird nicht ausgeschüttet, sondern reinvestiert', 2], ['Gewinnthesaurierung', 2], ['Pensionsrückstellungen bilden', 3], ['Rückstellung für einen Rechtsstreit bilden', 3]] },
+    { t: 'Standortfaktoren', b: ['harter Faktor|messbar', 'weicher Faktor|schwer messbar'],
+      note: 'Harte Standortfaktoren sind messbar (Kosten, Steuern, Infrastruktur); weiche betreffen Image, Lebensqualität, Politik, Demografie.',
+      i: [['Transportkosten', 0], ['Lohnkosten', 0], ['Grundstückspreise', 0], ['Gewerbesteuer-Hebesatz', 0], ['Verkehrsanbindung', 0], ['Subventionen', 0], ['Energiekosten', 0], ['Umweltauflagen', 0],
+        ['Standortimage', 1], ['Lebensqualität', 1], ['Kulturangebot', 1], ['Politische Situation', 1], ['Kaufkraft der Bevölkerung', 1], ['Demografie', 1]] },
+    { t: 'Sachziel oder Formalziel?', b: ['Sachziel|Was?', 'Formalziel|Nach welchen Regeln?'],
+      note: 'Sachziele sagen, WAS produziert wird (Art, Menge, Qualität, Ort, Zeit); Formalziele sind Umsatz-, Kosten-, Gewinn-, Rentabilitäts- und Liquiditätsziele.',
+      i: [['10.000 E-Bikes pro Jahr herstellen', 0], ['Ausschussquote unter 1 %', 0], ['Neue Filiale in Köln eröffnen', 0], ['Lieferung innerhalb von 24 Stunden', 0], ['Neues Modell bis März entwickeln', 0],
+        ['Umsatz um 5 % steigern', 1], ['Kosten um 10 % senken', 1], ['Eigenkapitalrentabilität von 12 %', 1], ['Jederzeit zahlungsfähig bleiben', 1], ['Gewinn maximieren', 1]] },
+    { t: 'Richtung von Zusammenschlüssen', b: ['horizontal|gleiche Stufe', 'vertikal|vor- oder nachgelagerte Stufe', 'konglomerat|andere Branche'],
+      note: 'Horizontal = gleiche Produktionsstufe · vertikal = vor-/nachgelagerte Stufe (Rückwärts-/Vorwärtsintegration) · konglomerat = branchenfremd (Risikostreuung).',
+      i: [['Brauerei kauft eine andere Brauerei', 0], ['Zwei Autohersteller fusionieren', 0], ['Supermarktkette übernimmt Konkurrenten', 0], ['Autohersteller kauft Reifenlieferanten', 1], ['Molkerei übernimmt Supermärkte', 1], ['Bäckerei kauft eine Mühle', 1],
+        ['Versicherer kauft ein Modelabel', 2], ['Autobauer übernimmt eine Hotelkette', 2], ['Elektrokonzern kauft Lebensmittelhersteller', 2]] },
+    { t: 'Kooperation oder Konzentration?', b: ['Kooperation|bleiben rechtlich selbständig', 'Konzentration|Verlust der Selbständigkeit'],
+      note: 'Kooperation: freiwillig, rechtlich selbständig (Kartell, Konsortium, Joint Venture). Konzentration: Verlust wirtschaftlicher/rechtlicher Selbständigkeit (Beteiligung, Konzern, Fusion).',
+      i: [['Kartell', 0], ['Joint Venture', 0], ['Konsortium für einen Großauftrag', 0], ['Arbeitsgemeinschaft', 0], ['Interessengemeinschaft', 0], ['Fusion', 1], ['Konzern', 1], ['Mehrheitsbeteiligung', 1], ['Unterordnungskonzern', 1]] },
+    { t: 'Ordentlich oder neutral?', b: ['ordentlich|Kerngeschäft, nachhaltig', 'neutral|betriebsfremd, außergewöhnlich, periodenfremd'],
+      note: 'Neutral = betriebsfremd, außergewöhnlich oder periodenfremd (z. B. Spekulation, Brand, Anlagenverkauf über/unter Buchwert); ordentlich = Kerngeschäft.',
+      i: [['Umsatzerlöse', 0], ['Personalaufwand', 0], ['Materialaufwand', 0], ['Energieaufwand', 0], ['Bestandsmehrung an Fertigerzeugnissen', 0],
+        ['Spekulationsgewinn mit Aktien', 1], ['Brandschaden in der Halle', 1], ['Anlage über Buchwert verkauft', 1], ['Anlage unter Buchwert verkauft', 1], ['Schuldenerlass', 1]] },
+    { t: 'BCG-Matrix', grid: 2, b: ['Question Mark|hohes Wachstum · niedriger Anteil', 'Star|hohes Wachstum · hoher Anteil', 'Poor Dog|niedriges Wachstum · niedriger Anteil', 'Cash Cow|niedriges Wachstum · hoher Anteil'],
+      note: 'BCG: Question Mark (Wachstum hoch, Anteil niedrig) · Star (beides hoch) · Cash Cow (Wachstum niedrig, Anteil hoch → Geldquelle) · Poor Dog (beides niedrig).',
+      i: [['Meist in der Einführungsphase, Zukunft ungewiss', 0], ['Braucht Investitionen, um sich zu entscheiden', 0], ['Hohe Investitionen, um die Position zu halten', 1], ['Wachstumsmarkt, Marktführer', 1],
+        ['Produkt wird kaum noch benötigt', 2], ['Kandidat für die Einstellung', 2], ['Liefert Geld bei kaum Investitionen', 3], ['Gesättigter Markt, Marktführer', 3]] },
+    { t: 'SWOT eines E-Bike-Start-ups', grid: 2, b: ['Stärke|intern, positiv', 'Schwäche|intern, negativ', 'Chance|extern, positiv', 'Risiko|extern, negativ'],
+      note: 'SWOT: Stärken/Schwächen liegen im Unternehmen (intern), Chancen/Risiken kommen aus der Umwelt (extern).',
+      i: [['Patentierter Akku mit großer Reichweite', 0], ['Starke Marke bei jungen Kunden', 0], ['Kleines Vertriebsnetz', 1], ['Abhängig von einem einzigen Lieferanten', 1],
+        ['Staatliche Förderung für E-Mobilität', 2], ['Trend zum Pendeln mit dem Rad', 2], ['Neue Billig-Konkurrenz aus Asien', 3], ['Steigende Lithiumpreise', 3]] },
+    { t: 'EU AI Act – Risikoklassen', grid: 2, b: ['verboten|unannehmbares Risiko', 'hohes Risiko|strenge Pflichten', 'begrenztes Risiko|Transparenzpflicht', 'minimales Risiko|keine Pflichten'],
+      note: 'AI Act: verboten (Social Scoring, Emotionserkennung am Arbeitsplatz) · hoch (Recruiting, Kreditwürdigkeit, Bildung) · begrenzt (Chatbots, Deepfakes kennzeichnen) · minimal (Spamfilter, Spiele).',
+      i: [['Social Scoring', 0], ['Emotionserkennung am Arbeitsplatz', 0], ['KI-Vorauswahl von Bewerbungen', 1], ['KI prüft die Kreditwürdigkeit', 1], ['KI bewertet Prüfungen', 1],
+        ['Chatbot im Kundenservice', 2], ['Deepfake-Video', 2], ['Spamfilter', 3], ['KI-Gegner in einem Videospiel', 3]] },
+    { t: 'Planungsebenen', b: ['strategisch|≥ 5 Jahre', 'taktisch|2–5 Jahre', 'operativ|max. 1 Jahr'],
+      note: 'Strategisch (≥ 5 J., Erfolgspotenziale) · taktisch (2–5 J., Kapazitäten, Programm, Stammpersonal) · operativ (≤ 1 J., Feinplanung bei gegebener Kapazität).',
+      i: [['Markteintritt in China', 0], ['Neues Geschäftsfeld erschließen', 0], ['Produktion ins Ausland verlagern', 0], ['Produktionsprogramm festlegen', 1], ['Stammpersonal planen', 1], ['Langfristige Lieferverträge', 1],
+        ['Maschinenbelegung', 2], ['Bestellmengen festlegen', 2], ['Zusatzauftrag annehmen?', 2]] },
+    { t: 'Personalbeschaffung', b: ['intern|aus dem eigenen Betrieb', 'extern|vom Arbeitsmarkt'],
+      note: 'Intern: schnell, günstig, Fähigkeiten bekannt (Risiko Betriebsblindheit). Extern: neue Ideen, aber teurer und langsamer.',
+      i: [['Innerbetriebliche Stellenanzeige', 0], ['Überstunden (Mehrarbeit)', 0], ['Personalentwicklung', 0], ['Urlaubsverschiebung', 0], ['Agentur für Arbeit', 1], ['Personalagentur', 1], ['Stellenanzeige im Internet', 1], ['Personalleasing', 1]] },
+    { t: 'Fixe oder variable Kosten?', b: ['fixe Kosten|fallen auch bei Menge 0 an', 'variable Kosten|hängen von der Menge ab'],
+      note: 'K = K_f + K_v(m): Fixkosten (Bereitschaftskosten) fallen auch bei Ausbringung null an, variable Kosten steigen mit der Menge.',
+      i: [['Miete für die Halle', 0], ['Gehalt der Geschäftsführerin', 0], ['Versicherungsbeitrag', 0], ['Zinsen für ein Darlehen', 0], ['Rohstoffverbrauch', 1], ['Akkordlöhne', 1], ['Verpackung je Stück', 1], ['Versandkosten je Paket', 1]] },
+    { t: 'Innovationsgrad', b: ['inkrementell|kontinuierliche Verbesserung', 'radikal|etwas komplett Neues'],
+      note: 'Inkrementell = Verbesserung mit geringer Unsicherheit; radikal = etwas Neues mit hoher Unsicherheit (disruptiv, wenn es Bestehendes verdrängt).',
+      i: [['Bessere Smartphone-Kamera', 0], ['Formulierungshilfe im Office-Programm', 0], ['Genauere Absatzprognose', 0], ['Analoges Formular wird digital', 0], ['Erstes Smartphone', 1], ['Auto statt Pferdekutsche', 1], ['AlphaFold sagt Proteinstrukturen vorher', 1]] },
+    { t: 'Kontrollarten', b: ['Realisationskontrolle|Soll ↔ Ist', 'Zeitreihen-/Betriebsvergleich|Ist ↔ Ist', 'Prämissenkontrolle|Wird ↔ Ist', 'Zielkontrolle|Soll ↔ Soll', 'Fortschrittskontrolle|Soll ↔ Wird'],
+      note: 'Kontrollarten: Soll/Ist = Realisation · Ist/Ist = Zeitreihen-/Betriebsvergleich · Wird/Ist = Prämissen · Soll/Soll = Ziel · Soll/Wird = Fortschritt.',
+      i: [['Geplanter Umsatz vs. tatsächlicher Umsatz', 0], ['Umsatz 2025 vs. Umsatz 2026', 1], ['Erwartete Konjunktur vs. eingetretene Konjunktur', 2], ['Passen die Planziele der Bereiche zusammen?', 3], ['Wird das Projekt den Plan noch erreichen?', 4]] }
+  ];
+  reg({
+    id: 'sortieren', name: 'Sortiermaschine', short: 'Begriffe in Fächer', c: ['#86efac', '#16a34a'], par: 70,
+    how: 'Sortiere jede Karte in das richtige Fach – ziehen oder erst Karte, dann Fach antippen.',
+    make: function (b, x) {
+      var L = x.level, pool = SORTS.filter(function (s) { return L === 1 ? s.b.length <= 3 && s.t !== 'Kontrollarten' : true; });
+      var S = U.pick(pool), n = Math.min(S.i.length, [6, 8, 10][L - 1]);
+      var picked = U.shuffle(S.i.slice()).slice(0, n), left = n;
+      var cols = S.grid || Math.min(S.b.length, 3);
+      b.innerHTML = '<div class="bw bw-sort"><span class="eyebrow">' + esc(S.t) + '</span><div class="tray">' + picked.map(function (it, i) {
+        return '<button type="button" class="chip" data-k="' + it[1] + '" data-i="' + i + '">' + esc(it[0]) + '</button>';
+      }).join('') + '</div><div class="bins" style="--c:' + cols + '">' + S.b.map(function (bb, k) {
+        var p = bb.split('|');
+        return '<div class="bin"' + zoneAttrs(String(k), p[0]) + '><div class="bin-h"><b>' + esc(p[0]) + '</b>' + (p[1] ? '<small>' + esc(p[1]) + '</small>' : '') + '</div><ul class="bin-l"></ul></div>';
+      }).join('') + '</div></div>';
+      dnd(b, x, function (chip, z) {
+        var k = +z.dataset.zone, it = picked[+chip.dataset.i];
+        if (+chip.dataset.k === k) {
+          var li = document.createElement('li'); li.textContent = it[0]; $('.bin-l', z).appendChild(li); chip.remove(); left--; x.sfx.ok();
+          x.status(left ? 'Richtig! Noch ' + left + '.' : '', 'ok');
+          if (!left) x.win('Alles einsortiert!');
+        } else wrong(x, chip, S.note, '„' + it[0] + '“ gehört woanders hin. ' + S.note);
+      });
+      x.status(left + ' Karten zu sortieren.');
+    }
+  });
+
+  /* =====================================================================
+     7. Reihenfolge – Abläufe in die richtige Ordnung bringen
+     ===================================================================== */
+  var SEQS = [
+    { t: 'Ablauf einer M&A-Transaktion', s: ['Vorbereitung', 'Due Diligence (Prüfung)', 'Vertragsverhandlung und -unterzeichnung', 'Vollzug und Integration'] },
+    { t: 'Risikomanagement', s: ['Risikoidentifikation', 'Risikobewertung', 'Risikosteuerung', 'Risikokontrolle'] },
+    { t: 'Informationen: von der Basis zur Entscheidung', s: ['Generierung (jeder Geschäftsvorfall)', 'Datenauswahl und -transfer', 'Speicherung im Data Warehouse', 'Berichterstellung'] },
+    { t: 'Innovationsprozess', s: ['Ideengenerierung', 'Ideenbewertung (Machbarkeitsstudie)', 'Entwicklung', 'Tests', 'Einführung'] },
+    { t: 'Maslow – von unten nach oben', s: ['Grundbedürfnisse', 'Sicherheitsbedürfnisse', 'Soziale Bedürfnisse', 'Wertschätzung', 'Selbstverwirklichung'] },
+    { t: 'Gartner Hype Cycle', s: ['Technologischer Auslöser', 'Gipfel der überzogenen Erwartungen', 'Tal der Enttäuschungen', 'Pfad der Erleuchtung', 'Plateau der Produktivität'] },
+    { t: 'Adoptionskurve nach Rogers', s: ['Innovators (2,5 %)', 'Early Adopters (13,5 %)', 'Early Majority (34 %)', 'Late Majority (34 %)', 'Laggards (16 %)'] },
+    { t: 'Prozess der Unternehmensführung', s: ['Zielfestlegung', 'Planung', 'Entscheidung', 'Ausführung', 'Kontrolle'] },
+    { t: 'Gründung nach IHK', s: ['Business Plan erstellen', 'Genehmigungen einholen', 'Finanzierung sichern', 'Namen finden, Markenrechte prüfen', 'Anmelden (Gewerbe, Steuer, Register)'] },
+    { t: 'E-Rechnung mit KI', s: ['E-Rechnung geht ein', 'Automatische Erfassung', 'KI-Kontierungsvorschlag', 'Prüfung auf Auffälligkeiten', 'Freigabe, Buchung, Zahlung'] },
+    { t: 'Produktlebenszyklus', s: ['Entwicklung', 'Einführung', 'Wachstum', 'Reife', 'Sättigung', 'Rückgang'] },
+    { t: 'Design Thinking', s: ['Verstehen', 'Beobachten', 'Standpunkt definieren', 'Ideen finden', 'Prototypen entwickeln', 'Testen'] },
+    { t: 'Meilensteine der KI', s: ['1956 Dartmouth-Konferenz', '1997 Deep Blue schlägt Kasparow', '2012 Durchbruch Deep Learning', '2017 Transformer-Architektur', '2022 ChatGPT', '2025/26 KI-Agenten'] },
+    { t: 'Theorien der Unternehmensführung (zeitlich)', s: ['Wissenschaftliche Betriebsführung (Taylor)', 'Produktivitätsorientierter Ansatz', 'Entscheidungstheorie', 'Industrieökonomie', 'Ressourcenorientierter Ansatz', 'Neue Institutionenökonomie'] },
+    { t: 'Liquidation einer GmbH', s: ['Auflösungsbeschluss zum Handelsregister', 'Bekanntmachung im Bundesanzeiger', 'Firmenzusatz „i. L.“', 'Liquidationseröffnungsbilanz', 'Laufende Geschäfte beenden', 'Gläubiger befriedigen', 'Vermögen zu Geld machen', 'Ein Sperrjahr abwarten', 'Ausschüttung und Löschung'] },
+    { t: 'GuV nach dem Gesamtkostenverfahren', s: ['Umsatzerlöse', '± Bestandsveränderungen', '+ andere aktivierte Eigenleistungen', '+ sonstige betriebliche Erträge', '− Materialaufwand', '− Personalaufwand', '− Abschreibungen', '− sonstige betriebliche Aufwendungen', '= Betriebsergebnis (EBIT)'] }
+  ];
+  reg({
+    id: 'reihenfolge', name: 'Reihenfolge', short: 'Abläufe ordnen', c: ['#7dd3fc', '#2563eb'], par: 50,
+    how: 'Tippe die Schritte in der richtigen Reihenfolge an. Ein falscher Schritt wackelt – überlege, was davor passieren muss.',
+    make: function (b, x) {
+      var L = x.level, pool = SEQS.filter(function (s) { return L === 1 ? s.s.length <= 5 : L === 2 ? s.s.length >= 5 && s.s.length <= 6 : s.s.length >= 6; });
+      var S = U.pick(pool), order = U.shuffle(U.seq(S.s.length)), pos = 0, streak = 0;
+      b.innerHTML = '<div class="bw bw-seq"><span class="eyebrow">' + esc(S.t) + '</span><ol class="seq-done"></ol><div class="seq-pool">' +
+        order.map(function (k) { return '<button type="button" class="chip" data-k="' + k + '">' + esc(S.s[k]) + '</button>'; }).join('') + '</div></div>';
+      var doneList = $('.seq-done', b);
+      b.addEventListener('click', function (e) {
+        var el = e.target.closest('.chip'); if (!el || x.isDone() || el.disabled) return;
+        var k = +el.dataset.k;
+        if (k === pos) {
+          var li = document.createElement('li'); li.innerHTML = '<span class="num">' + (pos + 1) + '</span>' + esc(S.s[k]); doneList.appendChild(li);
+          el.remove(); pos++; streak = 0; x.sfx.tone(440 + pos * 50, 0.08, 'triangle', 0.06);
+          $$('.chip.cue', b).forEach(function (c) { c.classList.remove('cue'); });
+          x.status(pos + ' von ' + S.s.length);
+          if (pos === S.s.length) x.win(S.t + ' – komplett!');
+        } else {
+          streak++;
+          wrong(x, el, S.t + ': ' + S.s.join(' → '), 'Noch nicht – vorher kommt etwas anderes.');
+          if (streak >= 2) { var c = $('.chip[data-k="' + pos + '"]', b); if (c) c.classList.add('cue'); }
+        }
+      });
+      x.status('0 von ' + S.s.length);
+    }
+  });
+
+  /* =====================================================================
+     8. Rechen-Werkstatt – Klausurformeln anwenden
+     ===================================================================== */
+  function T(t, given, q, ans, unit, f, sol, tol) { return { t: t, given: given, q: q, ans: ans, unit: unit == null ? '€' : unit, f: f, sol: sol, tol: tol == null ? 0.01 : tol }; }
+  var TASKS = {
+    db: function () {
+      var p = U.range(4, 16) * 5, kv = p - U.range(1, 6) * 5;
+      return T('Deckungsbeitrag', [['Preis p', eur(p)], ['variable Stückkosten k_v', eur(kv)]], 'Wie hoch ist der Stückdeckungsbeitrag db?', p - kv, '€',
+        'Deckungsbeitrag: db = p − k_v', 'db = ' + fmt(p) + ' − ' + fmt(kv) + ' = ' + eur(p - kv));
+    },
+    stueck: function () {
+      var m = U.pick([2000, 4000, 5000, 8000, 10000]), kf = U.pick([5, 10, 12, 20, 25, 30, 50]), Kf = kf * m, kv = U.range(4, 20);
+      return T('Stückkosten', [['Fixkosten K_f', eur(Kf)], ['variable Stückkosten k_v', eur(kv)], ['Menge m', fmt(m) + ' Stück']], 'Wie hoch sind die Stückkosten k?', kf + kv, '€',
+        'Stückkosten: k = K_f / m + k_v', 'k = ' + fmt(Kf) + ' / ' + fmt(m) + ' + ' + fmt(kv) + ' = ' + fmt(kf) + ' + ' + fmt(kv) + ' = ' + eur(kf + kv));
+    },
+    gewinn: function () {
+      var p = U.range(6, 16) * 5, kv = p - U.range(2, 6) * 5, m = U.range(2, 16) * 500, Kf = U.range(2, 12) * 5000, G = (p - kv) * m - Kf;
+      return T('Gewinn', [['Preis p', eur(p)], ['k_v', eur(kv)], ['Menge m', fmt(m) + ' Stück'], ['Fixkosten K_f', eur(Kf)]], 'Wie hoch ist der Gewinn G?', G, '€',
+        'Gewinn: G = (p − k_v) · m − K_f = DB − K_f', 'G = (' + fmt(p) + ' − ' + fmt(kv) + ') · ' + fmt(m) + ' − ' + fmt(Kf) + ' = ' + fmt((p - kv) * m) + ' − ' + fmt(Kf) + ' = ' + eur(G));
+    },
+    breakeven: function () {
+      var db = U.range(2, 10) * 5, me = U.range(2, 20) * 250, Kf = db * me, p = db + U.range(2, 8) * 5;
+      return T('Gewinnschwelle', [['Preis p', eur(p)], ['k_v', eur(p - db)], ['Fixkosten K_f', eur(Kf)]], 'Ab welcher Menge m wird Gewinn erzielt (G = 0)?', me, 'Stück',
+        'Gewinnschwelle: G = 0 ⇔ db · m = K_f ⇔ m = K_f / (p − k_v)', 'm = ' + fmt(Kf) + ' / (' + fmt(p) + ' − ' + fmt(p - db) + ') = ' + fmt(Kf) + ' / ' + fmt(db) + ' = ' + fmt(me) + ' Stück');
+    },
+    akkord: function () {
+      var ML = U.pick([14, 15, 16]), AZ = U.pick([10, 20, 25]), NL = U.pick([2, 3, 4, 5]), ist = Math.max(1, NL + U.range(-2, 2));
+      var AR = r2(ML * (1 + AZ / 100)), GS = r2(AR / NL), SV = Math.max(r2(GS * ist), ML);
+      return T('Akkordlohn', [['Mindestlohn ML', eur(ML) + '/h'], ['Akkordzuschlag AZ', AZ + ' % von ML'], ['Normalleistung NL', NL + ' Stück/h'], ['Istleistung', ist + ' Stück/h']], 'Wie hoch ist der Stundenverdienst SV?', SV, '€',
+        'Akkordlohn: AR = ML + AZ; GS = AR / NL; SV = GS · Istleistung, aber mindestens ML',
+        'AR = ' + fmt(ML) + ' + ' + fmt(r2(AR - ML)) + ' = ' + eur(AR) + '; GS = ' + fmt(AR) + ' / ' + NL + ' = ' + eur(GS) + '; SV = ' + fmt(GS) + ' · ' + ist + ' = ' + eur(r2(GS * ist)) + (SV === ML && GS * ist < ML ? ' < ML → ' + eur(ML) : ''), 0.02);
+    },
+    rente: function () {
+      var cf = U.pick([40000, 60000, 80000, 100000, 120000]), i = U.pick([4, 5, 8, 10]), uw = r2(cf / (i / 100));
+      return T('Shareholder Value (ewige Rente)', [['jährliche Ausschüttung E − A', eur(cf)], ['Kalkulationszins i', i + ' %']], 'Wie hoch ist der Unternehmenswert UW (Eigenkapital)?', uw, '€',
+        'Ewige Rente: UW = (E − A) / i', 'UW = ' + fmt(cf) + ' / ' + fmt(i / 100) + ' = ' + eur(uw), 1);
+    },
+    eva: function () {
+      var E = U.range(8, 18) * 500, A = E - U.range(6, 20) * 100, K = U.range(5, 20) * 1000, i = U.pick([5, 8, 10]), eva = r2(E - A - K * i / 100);
+      return T('Economic Value Added', [['Erlöse E', eur(E)], ['operativer Aufwand A', eur(A)], ['betriebsnotwendiges Kapital K', eur(K)], ['Kapitalkostensatz i', i + ' %']], 'Wie hoch ist der EVA?', eva, '€',
+        'EVA = (E − A) − K · i', 'EVA = (' + fmt(E) + ' − ' + fmt(A) + ') − ' + fmt(K) + ' · ' + fmt(i / 100) + ' = ' + fmt(E - A) + ' − ' + fmt(r2(K * i / 100)) + ' = ' + eur(eva));
+    },
+    roi: function () {
+      var ur = U.pick([4, 5, 8, 10, 12, 20]), ku = U.pick([0.5, 1, 1.5, 2, 2.5]), Um = U.range(2, 20) * 100000, G = Um * ur / 100, GK = r2(Um / ku), roi = r2(ur * ku);
+      return T('ROI (Du-Pont)', [['Gewinn G', eur(G)], ['Umsatz U', eur(Um)], ['Gesamtkapital GK', eur(GK)]], 'Wie hoch ist der ROI (in %)?', roi, '%',
+        'ROI = G / GK = Umsatzrentabilität (G/U) · Kapitalumschlag (U/GK)', 'ROI = ' + fmt(ur) + ' % · ' + fmt(ku) + ' = ' + fmt(roi) + ' %', 0.05);
+    },
+    abzins: function () {
+      var Z = U.pick([1000, 2000, 5000, 10000]), t = U.range(1, 3), f = [0, 0.909, 0.826, 0.751][t], up = Math.random() < 0.4;
+      if (up) {
+        var ev = r2(Z * Math.pow(1.1, t));
+        return T('Aufzinsen', [['heutiger Betrag', eur(Z)], ['Zins i', '10 %'], ['Laufzeit', t + ' Jahr' + (t > 1 ? 'e' : '')]], 'Wie viel ist der Betrag nach ' + t + ' Jahr' + (t > 1 ? 'en' : '') + ' wert?', ev, '€',
+          'Aufzinsen: Endwert = Betrag · (1 + i)^t', fmt(Z) + ' · 1,1^' + t + ' = ' + eur(ev), 1);
+      }
+      return T('Abzinsen', [['Zahlung in t' + t, eur(Z)], ['Zins i', '10 %'], ['Abzinsungsfaktoren', 't1 0,909 · t2 0,826 · t3 0,751']], 'Was ist die Zahlung heute (t0) wert?', r2(Z * f), '€',
+        'Abzinsen: Barwert = Zahlung · 1 / (1 + i)^t', fmt(Z) + ' · ' + fmt(f, 3) + ' = ' + eur(r2(Z * f)), 1);
+    },
+    kapitalwert: function (L) {
+      var n = L === 3 ? 3 : 2, F = [1, 0.909, 0.826, 0.751], a0 = -U.range(4, 12) * 100, cf = [a0], k0 = a0, parts = [fmt(a0)];
+      for (var t = 1; t <= n; t++) { var c = U.range(1, 8) * 100; cf.push(c); k0 += c * F[t]; parts.push(fmt(c) + ' · ' + fmt(F[t], 3)); }
+      k0 = r2(k0);
+      return T('Kapitalwert', [['Zahlungen t0 … t' + n, cf.map(function (v) { return fmt(v); }).join(' / ') + ' €'], ['Zins i', '10 %'], ['Abzinsungsfaktoren', 't1 0,909 · t2 0,826' + (n === 3 ? ' · t3 0,751' : '')]],
+        'Wie hoch ist der Kapitalwert K₀? (' + (k0 > 0 ? '' : '') + 'positiv = vorteilhaft)', k0, '€',
+        'Kapitalwert: K₀ = Σ (E_t − A_t) · 1/(1 + i)^t; K₀ > 0 → Investition vorteilhaft', 'K₀ = ' + parts.join(' + ') + ' = ' + eur(k0) + (k0 > 0 ? ' → vorteilhaft' : ' → nicht vorteilhaft'), 2);
+    },
+    schaden: function () {
+      var SH = U.pick([100000, 500000, 2000000, 3000000]), w = U.pick([0.01, 0.05, 0.1, 0.3]);
+      return T('Risikobewertung', [['Schadenshöhe SH', eur(SH)], ['Eintrittswahrscheinlichkeit w', fmt(w * 100) + ' %']], 'Wie hoch ist der Erwartungswert des Schadens?', r2(SH * w), '€',
+        'Risikobewertung: Erwartungswert = w · SH', fmt(w) + ' · ' + fmt(SH) + ' = ' + eur(r2(SH * w)));
+    },
+    geldverm: function () {
+      var Z = U.range(2, 30) * 1000, F = U.range(5, 40) * 1000, V = U.range(3, 50) * 1000;
+      return T('Geldvermögen', [['Zahlungsmittel', eur(Z)], ['Forderungen', eur(F)], ['Verbindlichkeiten', eur(V)]], 'Wie hoch ist das Geldvermögen?', Z + F - V, '€',
+        'Geldvermögen = Zahlungsmittel + Forderungen − Verbindlichkeiten', fmt(Z) + ' + ' + fmt(F) + ' − ' + fmt(V) + ' = ' + eur(Z + F - V));
+    },
+    ust: function (L) {
+      if (L === 1) {
+        var a = U.range(10, 90) * 100, v = U.range(5, 60) * 100;
+        return T('Umsatzsteuer-Zahllast', [['vereinnahmte Umsatzsteuer', eur(a)], ['gezahlte Vorsteuer', eur(v)]], 'Wie hoch ist die Zahllast ans Finanzamt?', a - v, '€',
+          'USt-Zahllast = vereinnahmte USt − Vorsteuer', fmt(a) + ' − ' + fmt(v) + ' = ' + eur(a - v));
+      }
+      var Um = U.range(5, 40) * 1000, Ek = U.range(2, Math.floor(Um / 1000) - 1) * 1000, z = r2(0.19 * Um - 0.19 * Ek);
+      return T('Umsatzsteuer-Zahllast', [['Netto-Verkäufe', eur(Um)], ['Netto-Einkäufe', eur(Ek)], ['Steuersatz', '19 %']], 'Wie hoch ist die Zahllast ans Finanzamt?', z, '€',
+        'USt-Zahllast = vereinnahmte USt (19 % der Verkäufe) − Vorsteuer (19 % der Einkäufe)', fmt(r2(0.19 * Um)) + ' − ' + fmt(r2(0.19 * Ek)) + ' = ' + eur(z));
+    },
+    c2c: function () {
+      var lag = U.range(2, 9) * 5, kz = U.pick([14, 21, 30, 45, 60]), lz = U.pick([10, 14, 21, 30]);
+      return T('Cash-to-Cash-Periode', [['Lager-/Produktionsdauer', lag + ' Tage'], ['Kundenziel', kz + ' Tage'], ['Lieferantenziel', lz + ' Tage']], 'Wie lang ist die Cash-to-Cash-Periode?', lag + kz - lz, 'Tage',
+        'Cash-to-Cash = Lagerdauer + Kundenziel − Lieferantenziel (möglichst gering halten!)', lag + ' + ' + kz + ' − ' + lz + ' = ' + (lag + kz - lz) + ' Tage');
+    },
+    bestell: function () {
+      var B, Kf, p, q, m, t = 0;
+      do { m = U.pick([100, 200, 400, 500, 1000]); p = U.pick([2, 4, 5, 10, 20]); q = U.pick([0.1, 0.2, 0.25]); B = U.pick([1000, 2000, 4000, 5000, 10000, 20000]); Kf = r2(m * m * p * q / (2 * B)); }
+      while ((Kf % 1 !== 0 || Kf < 10 || Kf > 500) && t++ < 200);
+      return T('Optimale Bestellmenge', [['Jahresbedarf B', fmt(B) + ' ME'], ['bestellfixe Kosten K_f', eur(Kf)], ['Preis p', eur(p) + '/ME'], ['Lager- & Zinskostensatz q', fmt(q * 100) + ' %']], 'Wie groß ist die optimale Bestellmenge?', m, 'ME',
+        'Optimale Bestellmenge: m_opt = √(2 · B · K_f / (p · q))', '√(2 · ' + fmt(B) + ' · ' + fmt(Kf) + ' / (' + fmt(p) + ' · ' + fmt(q) + ')) = √' + fmt(m * m) + ' = ' + fmt(m) + ' ME', 0.5);
+    },
+    betrieb: function () {
+      var E = U.range(25, 40) * 100, A = U.range(15, 22) * 100, n = U.range(1, 4) * 50, z = U.range(5, 12) * 100, be = E - A - n - z;
+      return T('Betriebsergebnis', [['Erträge', eur(E)], ['Aufwendungen', eur(A)], ['davon neutrales Ergebnis', eur(n)], ['Zusatzkosten (kalk. Zinsen, Unternehmerlohn, Miete)', eur(z)]], 'Wie hoch ist das Betriebsergebnis?', be, '€',
+        'Gesamtergebnis = Ertrag − Aufwand; − neutrales Ergebnis = ordentliches Ergebnis; − Zusatzkosten = Betriebsergebnis',
+        fmt(E) + ' − ' + fmt(A) + ' = ' + fmt(E - A) + '; − ' + fmt(n) + ' = ' + fmt(E - A - n) + '; − ' + fmt(z) + ' = ' + eur(be));
+    },
+    hurwiczRow: function () {
+      var lo = U.range(0, 12) * 10, hi = lo + U.range(3, 20) * 10, l = U.pick([0.2, 0.3, 0.4, 0.6, 0.7, 0.8]), v = r2(lo * (1 - l) + hi * l);
+      return T('Hurwicz-Wert einer Zeile', [['Zeilenminimum', fmt(lo)], ['Zeilenmaximum', fmt(hi)], ['Optimismusparameter λ', fmt(l)]], 'Wie hoch ist der Hurwicz-Wert?', v, '',
+        RULES.hurwicz.note, fmt(lo) + ' · ' + fmt(r2(1 - l)) + ' + ' + fmt(hi) + ' · ' + fmt(l) + ' = ' + fmt(v));
+    },
+    laplaceRow: function () {
+      var n = U.pick([3, 4]), r = [];
+      for (var i = 0; i < n; i++) r.push(U.range(0, 25) * 10);
+      var k = 0; while ((sum(r) / 10) % n !== 0 && k++ < n) r[n - 1] += 10;
+      return T('Laplace-Wert einer Zeile', [['Ergebnisse von A1', r.map(function (v) { return fmt(v); }).join(' · ')]], 'Wie hoch ist der Laplace-Wert von A1?', sum(r) / n, '',
+        RULES.laplace.note, RULES.laplace.calc(r));
+    }
+  };
+  var TASK_LV = [
+    ['db', 'stueck', 'abzins', 'schaden', 'geldverm', 'ust', 'hurwiczRow', 'laplaceRow', 'c2c'],
+    ['gewinn', 'akkord', 'rente', 'eva', 'kapitalwert', 'ust', 'c2c', 'hurwiczRow', 'stueck', 'abzins'],
+    ['breakeven', 'roi', 'bestell', 'betrieb', 'kapitalwert', 'eva', 'akkord', 'rente', 'gewinn', 'hurwiczRow']
+  ];
+  reg({
+    id: 'rechnen', name: 'Rechen-Werkstatt', short: 'Formeln anwenden', c: ['#fca5a5', '#e11d48'], par: 110,
+    how: 'Rechne die Klausuraufgaben aus der Formelsammlung: Deckungsbeitrag, Kapitalwert, EVA, Akkordlohn & Co. Bei einem Fehler gibt es zuerst die Formel, dann den Rechenweg.',
+    make: function (b, x) {
+      var L = x.level, n = L === 3 ? 4 : 3, kinds = U.shuffle(TASK_LV[L - 1].slice()).slice(0, n), k = 0, task, errs;
+      function show() {
+        task = TASKS[kinds[k]](L); errs = 0;
+        b.innerHTML = '<div class="bw bw-calc"><div class="dots">' + U.seq(n).map(function (i) { return '<i class="' + (i < k ? 'ok' : i === k ? 'now' : '') + '"></i>'; }).join('') + '</div>' +
+          '<div class="calc-card"><span class="eyebrow">' + esc(task.t) + '</span><dl class="given">' + task.given.map(function (g) { return '<div><dt>' + esc(g[0]) + '</dt><dd class="num">' + esc(g[1]) + '</dd></div>'; }).join('') + '</dl>' +
+          '<p class="q">' + esc(task.q) + '</p><div class="calc-in"><input class="rin num" inputmode="decimal" autocomplete="off" aria-label="Ergebnis" placeholder="Ergebnis"><span class="unit">' + esc(task.unit) + '</span>' +
+          '<button type="button" class="btn primary small" data-go>' + U.icon('i-check') + '<span>Prüfen</span></button></div><p class="hint" aria-live="polite"></p></div></div>';
+        $('.rin', b).focus();
+        x.status('Aufgabe ' + (k + 1) + ' von ' + n);
+      }
+      function next() { k++; if (k === n) x.win('Alle ' + n + ' Aufgaben gelöst!'); else show(); }
+      function go() {
+        if (x.isDone()) return;
+        var inp = $('.rin', b), btn = $('[data-go]', b);
+        if (btn.dataset.next) return next();
+        var v = parseNum(inp.value);
+        if (inp.value.trim() === '' || isNaN(v)) { x.status('Gib eine Zahl ein.', 'bad'); inp.focus(); return; }
+        if (near(v, task.ans, task.tol)) {
+          x.sfx.ok(); inp.disabled = true; inp.classList.add('good');
+          $('.hint', b).textContent = task.sol; x.status('Richtig!', 'ok');
+          if (k + 1 === n) x.timeout(next, 700);
+          else { btn.dataset.next = '1'; $('span', btn).textContent = 'Weiter'; btn.focus(); }
+          return;
+        }
+        errs++; inp.classList.remove('bad'); void inp.offsetWidth; inp.classList.add('bad');
+        wrong(x, null, task.f, errs === 1 ? 'Noch nicht. Formel: ' + task.f : 'Rechenweg: ' + task.sol);
+        if (errs === 1) $('.hint', b).textContent = task.f;
+        else { $('.hint', b).textContent = task.sol; inp.value = ''; inp.placeholder = 'jetzt du: ' + fmt(task.ans); }
+        inp.focus();
+      }
+      b.addEventListener('click', function (e) { if (e.target.closest('[data-go]')) go(); });
+      b.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.classList.contains('rin')) { e.preventDefault(); go(); } });
+      show();
+    }
+  });
+
+  /* =====================================================================
+     9. Formel-Baukasten
+     ===================================================================== */
+  var FORMS = [
+    { l: 'Hu', r: [['min', '·', '(1 − λ)', '+', 'max', '·', 'λ'], ['max', '·', 'λ', '+', 'min', '·', '(1 − λ)']], d: ['μ', '(1 + λ)', '−'], n: 'Hurwicz-Regel' },
+    { l: 'Laplace-Wert', r: [['Zeilensumme', '÷', 'Anzahl Zustände']], d: ['Zeilenmaximum', '·'], n: 'Laplace-Regel' },
+    { l: 'K', r: [['K_f', '+', 'K_v(m)'], ['K_v(m)', '+', 'K_f']], d: ['·', 'k_v', '−'], n: 'Kostenfunktion' },
+    { l: 'k', r: [['K', '÷', 'm']], d: ['K_f', '·', 'p'], n: 'Stückkosten' },
+    { l: 'db', r: [['p', '−', 'k_v']], d: ['K_f', '+', 'm'], n: 'Stückdeckungsbeitrag' },
+    { l: 'G', r: [['DB', '−', 'K_f']], d: ['+', 'db', 'k_v'], n: 'Gewinn' },
+    { l: 'Abzinsungsfaktor', r: [['1', '÷', '(1 + i)^t']], d: ['(1 − i)^t', '·'], n: 'Abzinsen' },
+    { l: 'UW', r: [['(E − A)', '÷', 'i']], d: ['·', 'K', '(1 + i)'], n: 'Ewige Rente' },
+    { l: 'EVA', r: [['(E − A)', '−', 'K', '·', 'i']], d: ['+', 'EK', '÷'], n: 'Economic Value Added' },
+    { l: 'ROI', r: [['Umsatzrentabilität', '·', 'Kapitalumschlag'], ['Kapitalumschlag', '·', 'Umsatzrentabilität']], d: ['+', 'Cashflow', 'EBIT'], n: 'ROI (Du-Pont)' },
+    { l: 'Eigenkapital', r: [['Summe Aktiva', '−', 'Fremdkapital']], d: ['+', 'Umsatz', 'Anlagevermögen'], n: 'Bilanz (Aktiva = Passiva)' },
+    { l: 'Geldvermögen', r: [['Zahlungsmittel', '+', 'Forderungen', '−', 'Verbindlichkeiten'], ['Forderungen', '+', 'Zahlungsmittel', '−', 'Verbindlichkeiten']], d: ['Eigenkapital', '·'], n: 'Geldvermögen' },
+    { l: 'GS', r: [['AR', '÷', 'NL']], d: ['ML', '·', '+'], n: 'Akkordlohn: Geldsatz je Stück' },
+    { l: 'USt-Zahllast', r: [['vereinnahmte USt', '−', 'Vorsteuer']], d: ['+', 'Einkommensteuer'], n: 'Umsatzsteuer' },
+    { l: 'Schadenserwartung', r: [['w', '·', 'SH'], ['SH', '·', 'w']], d: ['+', 'σ', '÷'], n: 'Risikobewertung' },
+    { l: 'Betriebsergebnis', r: [['Erlöse', '−', 'Kosten']], d: ['Erträge', 'Aufwendungen', '+'], n: 'Betriebsergebnis' },
+    { l: 'Gesamtergebnis', r: [['Erträge', '−', 'Aufwendungen']], d: ['Erlöse', 'Kosten', '+'], n: 'Gesamtergebnis' },
+    { l: 'Cash-to-Cash', r: [['Lagerdauer', '+', 'Kundenziel', '−', 'Lieferantenziel'], ['Kundenziel', '+', 'Lagerdauer', '−', 'Lieferantenziel']], d: ['·', 'Umsatz'], n: 'Cash-to-Cash-Periode' },
+    { l: 'm_opt', r: [['√(', '2 · B · K_f', '÷', '(p · q)', ')']], d: ['B · p', '·'], n: 'Optimale Bestellmenge' },
+    { l: 'EK · i', r: [['E', '−', 'A']], d: ['+', 'K'], n: 'Indifferenzbedingung' }
+  ];
+  reg({
+    id: 'formel', name: 'Formel-Baukasten', short: 'Formeln zusammensetzen', c: ['#c4b5fd', '#7c3aed'], par: 70,
+    how: 'Baue die Formel aus den Bausteinen zusammen: Tippe sie in der richtigen Reihenfolge an. Angetippte Bausteine im Formelfeld nimmst du mit einem Tipp wieder heraus. Vorsicht, nicht jeder Baustein gehört dazu!',
+    make: function (b, x) {
+      var L = x.level, n = [2, 3, 4][L - 1], pool = U.shuffle(FORMS.slice());
+      if (Math.random() < 0.6) { var hu = pool.filter(function (f) { return f.l === 'Hu'; })[0]; pool.splice(pool.indexOf(hu), 1); pool.unshift(hu); }
+      var list = pool.slice(0, n), k = 0, F, built;
+      function show() {
+        F = list[k]; built = [];
+        var toks = F.r[0].concat(F.d.slice(0, L === 1 ? 1 : L === 2 ? 2 : 3));
+        b.innerHTML = '<div class="bw bw-form"><div class="dots">' + U.seq(n).map(function (i) { return '<i class="' + (i < k ? 'ok' : i === k ? 'now' : '') + '"></i>'; }).join('') + '</div>' +
+          '<span class="eyebrow">' + esc(F.n) + '</span><div class="fline"><span class="flhs">' + esc(F.l) + ' =</span><div class="fslot" aria-label="Deine Formel"></div></div>' +
+          '<div class="tray">' + U.shuffle(toks).map(function (t, i) { return '<button type="button" class="chip tok" data-i="' + i + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
+          '<div class="row"><button type="button" class="btn ghost small" data-clear>' + U.icon('i-del') + '<span>Leeren</span></button><button type="button" class="btn primary small" data-ok>' + U.icon('i-check') + '<span>Prüfen</span></button></div></div>';
+        x.status('Formel ' + (k + 1) + ' von ' + n);
+      }
+      function paint() {
+        $('.fslot', b).innerHTML = built.map(function (el, i) { return '<button type="button" class="chip tok in" data-b="' + i + '">' + esc(el.textContent) + '</button>'; }).join('');
+      }
+      b.addEventListener('click', function (e) {
+        if (x.isDone()) return;
+        var t = e.target.closest('.chip.tok');
+        if (t && !t.classList.contains('in') && !t.hidden) { built.push(t); t.hidden = true; x.sfx.tap(); paint(); return; }
+        if (t && t.classList.contains('in')) { var el = built.splice(+t.dataset.b, 1)[0]; el.hidden = false; paint(); return; }
+        if (e.target.closest('[data-clear]')) { built.forEach(function (q) { q.hidden = false; }); built = []; paint(); return; }
+        if (e.target.closest('[data-ok]')) {
+          var seq = built.map(function (q) { return q.textContent; }).join('|');
+          if (F.r.some(function (r) { return r.join('|') === seq; })) {
+            x.sfx.ok(); $('.fslot', b).classList.add('good'); x.status(F.l + ' = ' + F.r[0].join(' '), 'ok');
+            k++; if (k === n) x.win('Alle Formeln sitzen!'); else x.timeout(show, 900);
+          } else wrong(x, $('.fslot', b), F.n + ': ' + F.l + ' = ' + F.r[0].join(' '), built.length ? 'Noch nicht richtig. Prüfe Reihenfolge und Bausteine.' : 'Tippe zuerst Bausteine an.');
+        }
+      });
+      show();
+    }
+  });
+
+  /* =====================================================================
+     10. Faktencheck – Stimmt’s? Falsche Karten kommen wieder
+     ===================================================================== */
+  var FACTS = [
+    [1, 'Bei Ungewissheit sind die Eintrittswahrscheinlichkeiten der Umweltzustände unbekannt.', 'Genau: Risiko = Wahrscheinlichkeiten bekannt, Ungewissheit = unbekannt.'],
+    [0, 'Die Laplace-Regel gewichtet jeden Umweltzustand mit seiner tatsächlichen Wahrscheinlichkeit.', 'Laplace unterstellt GLEICHE Wahrscheinlichkeiten → einfacher Zeilendurchschnitt.'],
+    [1, 'Die Minimax-Regel ist die Regel des Pessimisten.', 'Ja: Sie schaut je Alternative auf den schlechtesten Fall und wählt davon den besten.'],
+    [0, 'Bei der Minimax-Regel wählt man die Alternative mit dem kleinsten Zeilenminimum.', 'Falsch: Man wählt das GRÖSSTE der Zeilenminima.'],
+    [1, 'Hurwicz mit λ = 0 führt zum gleichen Ergebnis wie Minimax.', 'Richtig: Hu = min · 1 + max · 0 = Zeilenminimum.'],
+    [1, 'Hurwicz mit λ = 1 entspricht der Maximax-Regel.', 'Richtig: Hu = min · 0 + max · 1 = Zeilenmaximum.'],
+    [0, 'Beim Hurwicz-Kriterium wird das Zeilenmaximum mit (1 − λ) gewichtet.', 'Falsch: Maximum · λ, Minimum · (1 − λ).'],
+    [0, 'Das μ-Prinzip ist eine Entscheidungsregel bei Ungewissheit.', 'Falsch: μ-, (μ,σ)- und Bernoulli-Prinzip sind Regeln unter RISIKO (laut Dozent nicht klausurrelevant).'],
+    [1, 'Eine Alternative, die von allen anderen dominiert wird, ist ineffizient.', 'Ja: Beispiel Unterlassungsalternative mit 0 in jedem Zustand.'],
+    [1, 'In der Bilanz ist die Summe der Aktiva immer gleich der Summe der Passiva.', 'Ja – Aktiva = Passiva „muss immer gleich sein“.'],
+    [0, 'Umsatzerlöse stehen auf der Aktivseite der Bilanz.', 'Falsch: Umsatzerlöse sind Erträge (Stromgröße) → GuV.'],
+    [1, 'Die Passivseite zeigt, woher das Kapital stammt (Mittelherkunft).', 'Richtig. Die Aktivseite zeigt die Mittelverwendung.'],
+    [0, 'Rückstellungen gehören zum Eigenkapital.', 'Falsch: Rückstellungen sind ungewisse Verbindlichkeiten → Fremdkapital.'],
+    [1, 'Forderungen aus Lieferungen und Leistungen gehören zum Umlaufvermögen.', 'Richtig.'],
+    [0, 'Ein Bankdarlehen steht auf der Aktivseite.', 'Falsch: Es ist Fremdkapital → Passivseite.'],
+    [1, 'Eine Bilanz ist eine Stichtagsbetrachtung, die GuV betrachtet einen Zeitraum.', 'Richtig: Bestandsgrößen vs. Stromgrößen.'],
+    [1, 'Kapitalgesellschaften müssen zusätzlich zu Bilanz und GuV einen Anhang und Lagebericht erstellen.', 'Richtig (HGB).'],
+    [0, 'Das Mindestkapital einer GmbH beträgt 50.000 €.', 'Falsch: GmbH 25.000 €, AG 50.000 €, SE 120.000 €, UG 1 €.'],
+    [1, 'Kommanditisten haften nur bis zur Höhe ihrer Einlage.', 'Merksatz: Komplementäre haften komplett, Kommanditisten nur bis zur Einlage.'],
+    [0, 'In der KG leiten die Kommanditisten das Unternehmen.', 'Falsch: Leitung nur durch Komplementäre; Kommanditisten haben Kontrollrechte.'],
+    [1, 'Bei der GmbH & Co. KG ist der Komplementär eine GmbH.', 'Ja – so wird die Haftung auf das GmbH-Vermögen beschränkt.'],
+    [0, 'Der Vorstand einer AG ist an Weisungen der Hauptversammlung gebunden.', 'Falsch: Der Vorstand leitet in eigener Verantwortung und ist nicht weisungsgebunden.'],
+    [1, 'In der Genossenschaft hat jedes Mitglied eine Stimme – unabhängig vom Kapitalanteil.', 'Richtig.'],
+    [1, 'Die UG muss jährlich mindestens 25 % des Jahresüberschusses in eine Rücklage einstellen.', 'Richtig, bis zusammen mit dem Stammkapital 25.000 € erreicht sind.'],
+    [0, 'Bei einer Umgründung werden die stillen Reserven übertragen, ohne aufgelöst zu werden.', 'Falsch: Bei der Umgründung (Liquidation + Einzelübertragung) müssen stille Reserven aufgelöst werden; bei der Umwandlung nicht.'],
+    [0, 'Eine Liquidation ist immer unfreiwillig.', 'Falsch: Liquidation = freiwillig; Insolvenz = unfreiwillig.'],
+    [1, 'Ein Kartell ist eine Form der Kooperation.', 'Ja: vertragliche Absprache, rechtlich selbständig – Ziel meist Wettbewerbsbeschränkung.'],
+    [0, 'Bei einer Fusion bleiben beide Unternehmen rechtlich selbständig.', 'Falsch: Bei der Fusion entsteht EIN Unternehmen. Rechtlich selbständig unter einheitlicher Leitung = Konzern.'],
+    [1, 'Kauft ein Autohersteller seinen Reifenlieferanten, ist das eine vertikale Rückwärtsintegration.', 'Richtig: Richtung Lieferant = rückwärts.'],
+    [1, 'Das Erfahrungsobjekt der BWL ist der Betrieb, das Erkenntnisobjekt das Wirtschaften.', 'Richtig.'],
+    [0, 'Beim Minimumprinzip ist der Input gegeben und der Output soll maximal sein.', 'Falsch: Das ist das Maximumprinzip. Minimumprinzip: Output gegeben, Input minimal.'],
+    [1, 'Fixkosten fallen auch bei einer Ausbringungsmenge von null an.', 'Ja: K = K_f + K_v(m) – bei m = 0 bleibt K_f.'],
+    [1, 'Mit steigender Menge sinken die fixen Stückkosten (Fixkostendegression).', 'Richtig: k_f = K_f / m.'],
+    [0, 'Der Stückdeckungsbeitrag ist Preis minus Stückkosten (inkl. Fixkosten).', 'Falsch: db = p − k_v (nur variable Stückkosten).'],
+    [1, 'Eine Investition ist nach der Kapitalwertmethode vorteilhaft, wenn K₀ > 0.', 'Richtig.'],
+    [1, 'Beteiligungsfinanzierung ist Außen- und Eigenfinanzierung.', 'Richtig – z. B. Ausgabe neuer Aktien.'],
+    [0, 'Selbstfinanzierung ist eine Form der Außenfinanzierung.', 'Falsch: Selbstfinanzierung (Gewinnthesaurierung) ist Innen- und Eigenfinanzierung.'],
+    [1, 'Die Cash-to-Cash-Periode sollte möglichst gering gehalten werden.', 'Ja – laut Dozent ein Muss.'],
+    [0, 'Ein Markt ist vollständig, wenn der Preis eines Zahlungsstroms für alle gleich ist.', 'Falsch: Das ist „vollkommen“. Vollständig = jeder beliebige Zahlungsstrom ist handelbar.'],
+    [1, 'Erlöse minus Kosten ergeben das Betriebsergebnis.', 'Richtig. Ertrag − Aufwand = Gesamtergebnis.'],
+    [0, 'Ein Spekulationsgewinn mit Aktien ist ein ordentlicher Ertrag eines Maschinenbauers.', 'Falsch: betriebsfremd → neutraler Ertrag.'],
+    [1, 'Die Umsatzsteuer ist für Unternehmen ein durchlaufender Posten.', 'Richtig: Nur die Zahllast (USt − Vorsteuer) wird abgeführt; Träger ist der Endverbraucher.'],
+    [0, 'Freiberufler wie Ärzte zahlen Gewerbesteuer.', 'Falsch: Freiberufler sind von der Gewerbesteuer ausgenommen.'],
+    [1, 'Stabstellen haben keine Weisungsbefugnis.', 'Richtig: Sie bereiten Entscheidungen vor.'],
+    [0, 'Im Einliniensystem hat jede Stelle mehrere Vorgesetzte.', 'Falsch: genau einen. Mehrere = Mehrliniensystem (z. B. Matrix).'],
+    [1, 'Strategische Planung umfasst einen Zeitraum von mindestens 5 Jahren.', 'Richtig: taktisch 2–5 Jahre, operativ max. 1 Jahr.'],
+    [1, 'Beim Gegenstromverfahren wird zuerst top-down ein Rahmen gesetzt und dann bottom-up detailliert.', 'Richtig.'],
+    [0, 'Cash Cows haben ein hohes Marktwachstum.', 'Falsch: niedriges Wachstum, hoher relativer Marktanteil.'],
+    [1, 'Die S-O-Strategie der SWOT-Analyse heißt „forcieren“ (Offensivstrategie).', 'Richtig.'],
+    [0, 'Formalziele beschreiben, welche Produkte in welcher Menge hergestellt werden.', 'Falsch: Das sind Sachziele. Formalziele = Umsatz, Kosten, Gewinn, Rentabilität, Liquidität.'],
+    [1, 'Im Nash-Gleichgewicht möchte kein Spieler einseitig abweichen.', 'Richtig.'],
+    [0, 'Beim Akkordlohn erhält der Mitarbeiter immer nur Geldsatz mal Istleistung, auch wenn das unter dem Mindestlohn liegt.', 'Falsch: Der Mindestlohn ist garantiert.'],
+    [1, 'Bei Management by Exception greift die Führung nur in Ausnahmefällen ein.', 'Richtig.'],
+    [1, 'Die Leitungsspanne ist die Anzahl der direkt unterstellten Stellen.', 'Richtig; die Leitungstiefe ist die Zahl der Hierarchieebenen.'],
+    [0, 'A-Güter machen in der ABC-Analyse etwa 80 % der Artenzahl aus.', 'Falsch: ca. 80 % des WERTES bei nur ca. 10 % der Artenzahl.'],
+    [1, 'Innovation = Erfindung + Verwertung.', 'Richtig (invention + exploitation).'],
+    [0, 'Ein Late Mover profitiert vor allem vom Lock-in-Effekt.', 'Falsch: Lock-in ist ein First-Mover-Vorteil; Late Mover profitieren von Free-Rider-Effekten.'],
+    [1, 'Laut EU AI Act gilt KI für die Bewerbervorauswahl als Hochrisiko-KI.', 'Richtig.'],
+    [0, 'Ein EVA kleiner als null bedeutet, dass die Kapitalkosten verdient wurden.', 'Falsch: EVA > 0 heißt, das Ergebnis übersteigt die Mindestverzinsung.'],
+    [1, 'Der Shareholder-Ansatz räumt den Eigenkapitalgebern Vorrang ein.', 'Richtig. Beim Stakeholder-Ansatz haben alle Anspruchsgruppen gleiche Rechte.'],
+    [1, 'Konstitutive Entscheidungen werden nur einmalig oder sehr selten getroffen.', 'Richtig – z. B. Rechtsform, Standort, Zusammenschluss, Liquidation.'],
+    [0, 'Prüfer sind an den geprüften Sachverhalten selbst beteiligt.', 'Falsch: Prüfer stehen in keiner Verbindung dazu – Kontrolleure sind beteiligt.']
+  ];
+  reg({
+    id: 'fakten', name: 'Faktencheck', short: 'Stimmt’s oder nicht?', c: ['#67e8f9', '#0891b2'], par: 70,
+    how: 'Stimmt die Aussage oder nicht? Antippen, Pfeiltasten ← → oder Karte zur Seite wischen. Falsch beantwortete Karten kommen am Ende noch einmal.',
+    make: function (b, x) {
+      var n = [6, 8, 10][x.level - 1], stack = U.shuffle(FACTS.slice()).slice(0, n), right = 0, busy = false;
+      b.innerHTML = '<div class="bw bw-fact"><div class="fstack"><div class="fcard" tabindex="-1"></div></div>' +
+        '<div class="fbtns"><button type="button" class="btn fno" data-a="0">' + U.icon('i-x') + '<span>Falsch</span></button><button type="button" class="btn fyes" data-a="1">' + U.icon('i-check') + '<span>Stimmt</span></button></div>' +
+        '<div class="fexp" aria-live="polite"></div></div>';
+      var card = $('.fcard', b), exp = $('.fexp', b);
+      function paint() {
+        var f = stack[0]; card.className = 'fcard'; card.style.transform = '';
+        card.innerHTML = '<span class="eyebrow">' + (right + 1 > n ? n : right + 1) + ' von ' + n + (stack.length > n - right ? ' · Wiederholung' : '') + '</span><p>' + esc(f[1]) + '</p>';
+        x.status(right + ' von ' + n + ' richtig');
+      }
+      function answer(a) {
+        if (busy || x.isDone()) return;
+        var f = stack.shift(); busy = true;
+        if (a === f[0]) {
+          right++; x.sfx.ok(); card.classList.add(a ? 'go-r' : 'go-l');
+          exp.innerHTML = '<b class="okc">Richtig.</b> ' + esc(f[2]);
+          x.timeout(function () { busy = false; if (right === n) x.win('Alle Aussagen geknackt!'); else paint(); }, 700);
+        } else {
+          stack.push(f); x.miss(f[2]);
+          x.sfx.err(); x.shake(card);
+          exp.innerHTML = '<b class="badc">' + (f[0] ? 'Stimmt doch!' : 'Stimmt nicht!') + '</b> ' + esc(f[2]) + ' <i>Die Karte kommt noch einmal.</i>';
+          x.timeout(function () { busy = false; paint(); }, 1600);
+        }
+      }
+      b.addEventListener('click', function (e) { var bt = e.target.closest('[data-a]'); if (bt) answer(+bt.dataset.a); });
+      x.on(document, 'keydown', function (e) { if (e.key === 'ArrowLeft') answer(0); if (e.key === 'ArrowRight') answer(1); });
+      var sx = null;
+      card.addEventListener('pointerdown', function (e) { sx = e.clientX; card.setPointerCapture && card.setPointerCapture(e.pointerId); });
+      card.addEventListener('pointermove', function (e) { if (sx == null || busy) return; var d = e.clientX - sx; card.style.transform = 'translateX(' + d + 'px) rotate(' + d / 20 + 'deg)'; });
+      card.addEventListener('pointerup', function (e) { if (sx == null) return; var d = e.clientX - sx; sx = null; card.style.transform = ''; if (Math.abs(d) > 70) answer(d > 0 ? 1 : 0); });
+      card.addEventListener('pointercancel', function () { sx = null; card.style.transform = ''; });
+      paint();
+    }
+  });
+  RR._bwl = { FORMS: FORMS, RULES: RULES };
+})();
