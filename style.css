@@ -814,3 +814,26 @@ tr.droprow td.mxv { vertical-align: middle; }
 .sol-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s3); }
 .sol-note { font-size: 0.82rem; color: var(--faint); text-align: center; margin: 0 0 var(--s4); }
 @media (max-width: 560px) { .sol-bil { grid-template-columns: 1fr; } }
+
+/* Auswendiglernen: Definitions-Puzzle, Lückentext, Aufzählungen */
+.def-term { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 14px; background: linear-gradient(145deg, rgb(255 224 138 / 0.2), rgb(245 158 11 / 0.1)); border: 1px solid rgb(255 224 138 / 0.4); }
+.def-term b { font: 600 1.2rem/1.25 var(--f-display); color: var(--accent-1); }
+.def-term .eyebrow { font-size: 0.75rem; color: var(--muted); }
+.def-slot { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; min-height: 96px; padding: var(--s3); border-radius: var(--r-md); background: var(--glass-2); border: 2px dashed var(--edge-hi); transition: border-color var(--t-fast), background var(--t-fast); }
+.def-slot:empty::before { content: 'Tippe die Teile in der richtigen Reihenfolge an …'; color: var(--faint); font-weight: 700; font-size: 0.9rem; }
+.def-slot.good { border-style: solid; border-color: var(--ok); background: rgb(94 230 168 / 0.12); }
+.chip.piece { cursor: pointer; touch-action: manipulation; font-weight: 700; }
+.chip.piece.in { background: rgb(255 224 138 / 0.16); border-color: rgb(255 224 138 / 0.5); }
+.chip.piece.bad { background: rgb(255 122 138 / 0.18); border-color: var(--bad); }
+.gap-text { margin: 0; padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--glass-2); border: 1px solid var(--edge); font-size: 1.05rem; line-height: 2.1; font-weight: 600; }
+.gap-text b { color: var(--accent-1); }
+.gap { display: inline-block; min-width: 7.5em; padding: 0 10px; margin: 0 2px; line-height: 1.7; border-radius: 10px; border: 2px dashed rgb(255 224 138 / 0.55); background: rgb(0 0 0 / 0.2); text-align: center; vertical-align: middle; cursor: pointer; }
+.gap.filled { min-width: 0; border-style: solid; border-color: var(--ok); background: rgb(94 230 168 / 0.15); color: #b7f5d8; font-weight: 800; cursor: default; }
+.lslots { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.lslots li { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: 12px; background: var(--glass-2); border: 1px dashed var(--edge-hi); font-weight: 800; font-size: 0.92rem; transition: background var(--t-fast), border-color var(--t-fast); }
+.lslots .num { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 4px; border-radius: 9px; background: rgb(255 255 255 / 0.1); color: var(--muted); font-size: 0.85rem; }
+.lslots li.ok { border-style: solid; border-color: var(--ok); background: rgb(94 230 168 / 0.12); }
+.lslots li.ok .num { background: var(--ok); color: #06321f; }
+.bw-list .chip { cursor: pointer; touch-action: manipulation; }
+.chip.nope { opacity: 0.4; text-decoration: line-through; cursor: not-allowed; background: rgb(255 122 138 / 0.12); }
+.bw-def .chip, .bw-gap .chip, .bw-list .chip { justify-content: center; }

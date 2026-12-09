@@ -1068,5 +1068,221 @@
       paint();
     }
   });
-  RR._bwl = { FORMS: FORMS, RULES: RULES };
+
+  /* =====================================================================
+     Auswendiglernen: Definitionen und Aufzählungen aus der Vorlesung.
+     [eckige Klammern] markieren die Schlüsselwörter für den Lückentext.
+     ===================================================================== */
+  var DEFS = [
+    ['BWL', 'Ziel der BWL ist die [Beschreibung] und [Erklärung] einzelwirtschaftlicher Phänomene sowie die Erarbeitung von [Handlungsempfehlungen] für Praktiker.'],
+    ['Betrieb', 'Ein Betrieb ist eine [planvoll] organisierte [Wirtschaftseinheit], in der [Produktionsfaktoren] kombiniert werden, um [Sachgüter] und Dienstleistungen herzustellen und abzusetzen.'],
+    ['Wirtschaften', 'Wirtschaften ist der [sorgsame] Umgang mit [knappen] Ressourcen.'],
+    ['Wissenschaft', 'Wissenschaft ist die [systematische] Gewinnung von [Erkenntnissen] mit dem Anspruch, die Dinge so zu zeigen, wie sie [tatsächlich] sind.'],
+    ['Konstitutive Entscheidungen', 'Konstitutive Entscheidungen sind [Führungsentscheidungen] von [grundlegender] Bedeutung, die [einmalig] oder sehr selten getroffen werden.'],
+    ['Mergers & Acquisitions', 'M&A ist die [Verbindung] bisher [rechtlich] und [wirtschaftlich] selbständiger Unternehmen zu größeren Wirtschaftseinheiten.'],
+    ['Joint Venture', 'Bei einem Joint Venture gründen mindestens [zwei] selbständige Unternehmen ein [gemeinsam] geführtes, [rechtlich] selbständiges Unternehmen.'],
+    ['Liquidation', 'Die Liquidation ist die [freiwillige] Beendigung und [Abwicklung] eines Unternehmens, die Insolvenz dagegen ist [unfreiwillig].'],
+    ['Juristische Person', 'Juristische Personen sind von der [Rechtsordnung] geschaffene Gebilde mit [eigener] [Rechtspersönlichkeit].'],
+    ['Homo oeconomicus', 'Der Homo oeconomicus ist eine [Kunstfigur], die streng [rational] handelt und nur auf den [eigenen] Vorteil bedacht ist.'],
+    ['Unternehmensziele', 'Unternehmensziele sind [normative] Vorstellungen über einen [zukünftigen] Zustand, der durch [Handlungen] erreicht werden soll.'],
+    ['Vision', 'Eine Vision ist ein konkretes [Zukunftsbild], nah genug, um [realisierbar] zu wirken, und fern genug, um [Begeisterung] zu wecken.'],
+    ['Planung', 'Planung ist die [gedankliche] Vorwegnahme [zukünftigen] Handelns durch Abwägen von [Alternativen] und Entscheidung für den günstigsten Weg.'],
+    ['Strategie', 'Eine Strategie ist ein geplantes [Bündel] an Maßnahmen zur [Positionierung] im Wettbewerb und Gestaltung der [Ressourcenbasis].'],
+    ['Nash-Gleichgewicht', 'Im Nash-Gleichgewicht möchte [kein] Spieler [einseitig] von seiner Strategie abweichen; die Strategien sind gegenseitig [beste] Antworten.'],
+    ['Organisation', 'Organisation strukturiert die [Leistungserstellung] und -verwertung so, dass [Effizienzverluste] auf der [Ausführungsebene] minimiert werden.'],
+    ['Stelle', 'Eine Stelle ist der [Aufgabenbereich] einer Person, der [unabhängig] von der [Besetzung] existiert.'],
+    ['Personalwirtschaft', 'Personalwirtschaft umfasst alle auf die [Mitarbeiter] bezogenen [Gestaltungsmöglichkeiten] zur Erreichung der [Unternehmensziele].'],
+    ['Stammpersonal', 'Stammpersonal sind alle Mitarbeiter, die auch bei [mittelfristigem] Bedarfsrückgang von [betriebsbedingten] [Kündigungen] ausgenommen werden sollen.'],
+    ['Mitarbeiterführung', 'Mitarbeiterführung ist die [Steuerung] und [Einflussnahme] auf das [Verhalten] von Angestellten.'],
+    ['Führungsstil', 'Ein Führungsstil ist das [Verhaltensmuster] eines Vorgesetzten gegenüber [weisungsgebundenen] Mitarbeitern.'],
+    ['Finanzierung', 'Finanzierung ist die [Bereitstellung] [finanzieller] Mittel, damit ein Wirtschaftssubjekt seine [Ziele] verfolgen kann.'],
+    ['Investition', 'Eine Investition ist die heutige Hingabe von Geld als [Auszahlung] mit der Absicht, in Zukunft [höhere] Rückflüsse als [Einzahlungen] zu erzielen.'],
+    ['Kapitalmarkt', 'Der Kapitalmarkt ist die Gesamtheit aller Möglichkeiten, [frühere] gegen [spätere] [Zahlungen] zu tauschen.'],
+    ['Kosten', 'Kosten sind der [bewertete] [Verzehr] von Gütern und Dienstleistungen, verursacht durch die betriebliche [Leistungserstellung].'],
+    ['Bilanz', 'Die Bilanz ist die Gegenüberstellung von [Aktiva] als Vermögen und [Passiva] als Kapital zu einem [Stichtag].'],
+    ['Liquidität', 'Liquidität ist die [Fähigkeit], [Zahlungsverpflichtungen] nachzukommen.'],
+    ['Cashflow', 'Der Cashflow ist eine Kennzahl, die [Einzahlungen] und [Auszahlungen] eines [Zeitraums] gegenüberstellt.'],
+    ['Cash-to-Cash-Periode', 'Die Cash-to-Cash-Periode ist der Zeitraum zwischen der Zahlung an [Lieferanten] und der Zahlung vom [Kunden]; sie sollte möglichst [gering] sein.'],
+    ['Controlling', 'Controlling ist die Summe aller Maßnahmen, die Planung, [Kontrolle], Organisation, Personalführung und [Information] so [koordinieren], dass die Unternehmensziele optimal erreicht werden.'],
+    ['Shareholder Value', 'Der Shareholder Value ist der [Wert] des Unternehmens aus Sicht der [Eigentümer].'],
+    ['Risiko', 'Risiko ist die [negative] Abweichung von einem [erwarteten] Ergebniswert; eine [positive] Abweichung heißt Chance.'],
+    ['Budget', 'Ein Budget ist eine vorgegebene [Wertgröße], meist ein Geldbetrag, die der [Verantwortliche] einhalten muss.'],
+    ['Kennzahlen', 'Kennzahlen sind Zahlen, die [quantitativ] messbare Sachverhalte in [aussagekräftiger], [komprimierter] Form wiedergeben.'],
+    ['Innovationsmanagement', 'Innovationsmanagement ist die [systematische] Planung, Steuerung und [Kontrolle] von Innovationen mit dem Ziel der wirtschaftlichen [Verwertung].'],
+    ['Geschäftsmodell', 'Ein Geschäftsmodell beschreibt die [Funktionsweise] eines Unternehmens und wie es [Gewinne] erwirtschaftet.'],
+    ['Transaktionskosten', 'Transaktionskosten sind alle Kosten der Übertragung von [Verfügungsrechten] auf Märkten: [Anbahnung], Vereinbarung, [Abwicklung], Kontrolle und Anpassung.'],
+    ['Realisationsprinzip', 'Ein [Ertrag] gilt als realisiert, wenn die [Transaktion] erfolgreich [abgeschlossen] ist.']
+  ];
+  function defPlain(d) { return d.replace(/[\[\]]/g, ''); }
+  function defKeys(d) { var m = d.match(/\[[^\]]+\]/g) || []; return m.map(function (k) { return k.slice(1, -1); }); }
+  function defHtml(d) { return esc(d).replace(/\[([^\]]+)\]/g, '<b>$1</b>'); }
+  /* Text in n etwa gleich große Wortgruppen schneiden */
+  function chunks(text, n) {
+    var w = text.split(' '), out = [], per = w.length / n;
+    for (var i = 0; i < n; i++) { var a = Math.round(i * per), z = Math.round((i + 1) * per); if (z > a) out.push(w.slice(a, z).join(' ')); }
+    return out;
+  }
+
+  /* 11. Definitions-Puzzle */
+  reg({
+    id: 'defpuzzle', name: 'Definitions-Puzzle', short: 'Definition zusammensetzen', c: ['#fde68a', '#d97706'], par: 70,
+    how: 'Setze die Definition aus den Puzzleteilen zusammen: Tippe die Teile in der richtigen Reihenfolge an. Ein Tipp auf ein gelegtes Teil nimmt es wieder heraus.',
+    make: function (b, x) {
+      var L = x.level, n = [2, 2, 3][L - 1], list = U.shuffle(DEFS.slice()).slice(0, n), k = 0, D, parts, built;
+      function show() {
+        D = list[k]; built = [];
+        var plain = defPlain(D[1]), words = plain.split(' ').length;
+        parts = chunks(plain, Math.min(words, [4, 6, 9][L - 1]));
+        b.innerHTML = '<div class="bw bw-def"><div class="dots">' + U.seq(n).map(function (i) { return '<i class="' + (i < k ? 'ok' : i === k ? 'now' : '') + '"></i>'; }).join('') + '</div>' +
+          '<div class="def-term"><span class="eyebrow">Definition</span><b>' + esc(D[0]) + '</b></div>' +
+          '<div class="def-slot" aria-label="Deine Definition"></div>' +
+          '<div class="tray">' + U.shuffle(parts.map(function (p, i) { return [p, i]; })).map(function (p) { return '<button type="button" class="chip piece" data-t="' + esc(p[0]) + '">' + esc(p[0]) + '</button>'; }).join('') + '</div></div>';
+        x.status('Definition ' + (k + 1) + ' von ' + n + ' · ' + parts.length + ' Teile');
+      }
+      function paint() {
+        $('.def-slot', b).innerHTML = built.map(function (el, i) { return '<button type="button" class="chip piece in" data-b="' + i + '">' + esc(el.dataset.t) + '</button>'; }).join('');
+      }
+      function check() {
+        var ok = built.every(function (el, i) { return el.dataset.t === parts[i]; });
+        if (ok) {
+          x.sfx.ok(); $('.def-slot', b).classList.add('good'); x.status(D[0] + ' – sitzt!', 'ok');
+          k++; if (k === n) x.timeout(function () { x.win('Alle Definitionen zusammengesetzt!'); }, 500); else x.timeout(show, 1100);
+        } else {
+          var first = 0; while (built[first].dataset.t === parts[first]) first++;
+          wrong(x, $('.def-slot', b), D[0] + ': ' + defPlain(D[1]), 'Fast! Ab Teil ' + (first + 1) + ' stimmt die Reihenfolge nicht.');
+          $$('.def-slot .chip', b).forEach(function (c, i) { c.classList.toggle('bad', i >= first); });
+        }
+      }
+      b.addEventListener('click', function (e) {
+        if (x.isDone()) return;
+        var t = e.target.closest('.chip.piece'); if (!t) return;
+        if (t.classList.contains('in')) { var el = built.splice(+t.dataset.b, 1)[0]; el.hidden = false; paint(); return; }
+        if (t.hidden) return;
+        built.push(t); t.hidden = true; x.sfx.tap(); paint();
+        if (built.length === parts.length) check();
+      });
+      x.solution(function () {
+        return '<p class="sol-q">' + esc(D[0]) + '</p><p>' + defHtml(D[1]) + '</p>' +
+          '<ol class="sol-l">' + parts.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol>' +
+          merke('Fett gedruckt sind die Schlüsselwörter – die solltest du in der Klausur wörtlich wiedergeben können.');
+      });
+      show();
+    }
+  });
+
+  /* 12. Lückentext */
+  reg({
+    id: 'luecke', name: 'Lückentext', short: 'Schlüsselwörter einsetzen', c: ['#bef264', '#4d7c0f'], par: 60,
+    how: 'In den Definitionen fehlen Schlüsselwörter. Ziehe das passende Wort in jede Lücke (oder Wort antippen, dann Lücke antippen). Nicht jedes Wort wird gebraucht!',
+    make: function (b, x) {
+      var L = x.level, n = [2, 2, 3][L - 1], list = U.shuffle(DEFS.slice()).slice(0, n), k = 0, D, gaps, left;
+      function show() {
+        D = list[k];
+        var keys = defKeys(D[1]), maxGaps = [2, 3, 9][L - 1];
+        gaps = U.shuffle(U.seq(keys.length)).slice(0, Math.min(maxGaps, keys.length)).sort(function (a, c) { return a - c; });
+        var others = [];
+        DEFS.forEach(function (d) { if (d !== D) defKeys(d[1]).forEach(function (w) { if (keys.indexOf(w) < 0 && others.indexOf(w) < 0) others.push(w); }); });
+        var words = gaps.map(function (g) { return keys[g]; }).concat(U.shuffle(others).slice(0, [1, 2, 4][L - 1]));
+        var gi = 0, ki = 0;
+        var html = esc(D[1]).replace(/\[([^\]]+)\]/g, function (m, w) {
+          var isGap = gaps.indexOf(ki) >= 0; ki++;
+          if (!isGap) return '<b>' + w + '</b>';
+          return '<span class="gap"' + zoneAttrs('g' + (gi++), 'Lücke') + ' data-w="' + w + '">&nbsp;</span>';
+        });
+        left = gaps.length;
+        b.innerHTML = '<div class="bw bw-gap"><div class="dots">' + U.seq(n).map(function (i) { return '<i class="' + (i < k ? 'ok' : i === k ? 'now' : '') + '"></i>'; }).join('') + '</div>' +
+          '<div class="def-term"><span class="eyebrow">Definition</span><b>' + esc(D[0]) + '</b></div>' +
+          '<p class="gap-text">' + html + '</p>' +
+          '<div class="tray">' + U.shuffle(words).map(function (w) { return '<button type="button" class="chip" data-w="' + esc(w) + '">' + esc(w) + '</button>'; }).join('') + '</div></div>';
+        x.status('Definition ' + (k + 1) + ' von ' + n + ' · ' + left + ' Lücken');
+      }
+      dnd(b, x, function (chip, z) {
+        if (z.classList.contains('filled')) return;
+        if (chip.dataset.w === z.dataset.w) {
+          z.textContent = z.dataset.w; z.classList.add('filled'); z.removeAttribute('tabindex'); chip.remove(); left--; x.sfx.ok();
+          if (!left) {
+            x.status(D[0] + ' – komplett!', 'ok'); k++;
+            if (k === n) x.timeout(function () { x.win('Alle Lücken gefüllt!'); }, 500); else x.timeout(show, 1200);
+          } else x.status('Richtig! Noch ' + left + ' Lücken.', 'ok');
+        } else wrong(x, chip, D[0] + ': ' + defPlain(D[1]), '„' + chip.dataset.w + '“ passt hier nicht.');
+      });
+      x.solution(function () {
+        return '<p class="sol-q">' + esc(D[0]) + '</p><p>' + defHtml(D[1]) + '</p>' + merke('Lerntipp: Lies die Definition laut und decke die fett gedruckten Wörter ab – kannst du sie ergänzen?');
+      });
+      show();
+    }
+  });
+
+  /* 13. Aufzählungen merken */
+  var LISTS = [
+    { q: 'SMART-Ziele', i: ['Specific', 'Measurable', 'Activating', 'Reasonable', 'Time-bound'], d: ['Simple', 'Motivating', 'Rational', 'Transparent'] },
+    { q: 'Porters Five Forces', i: ['Rivalität unter Wettbewerbern', 'Bedrohung durch neue Konkurrenten', 'Verhandlungsstärke der Lieferanten', 'Verhandlungsstärke der Kunden', 'Bedrohung durch Ersatzprodukte'], d: ['Staatliche Regulierung', 'Inflation', 'Technologiewandel'] },
+    { q: 'Die 4 Ps (Marketing-Mix im Business Plan)', i: ['Price', 'Product', 'Place', 'Promotion'], d: ['People', 'Process', 'Profit'] },
+    { q: 'Ziele von Wissenschaften (Pyramide)', i: ['deskriptiv', 'theoretisch', 'pragmatisch'], d: ['normativ', 'empirisch', 'spekulativ'] },
+    { q: 'Ebenen der Unternehmensführung', i: ['normativ', 'strategisch', 'operativ'], d: ['taktisch', 'funktional'] },
+    { q: 'Informationsstände beim Entscheiden', i: ['Sicherheit', 'Risiko', 'Ungewissheit'], d: ['Wahrscheinlichkeit', 'Chance'] },
+    { q: 'Entscheidungsregeln bei Ungewissheit', i: ['Laplace', 'Minimax', 'Maximax', 'Hurwicz'], d: ['μ-Prinzip', 'Bernoulli-Prinzip', '(μ,σ)-Prinzip'] },
+    { q: 'Funktionen der Kontrolle', i: ['Dokumentation', 'Disziplinierung', 'Entscheidungsgrundlagen', 'Sammeln von Erfahrungen', 'Entlohnung'], d: ['Motivation', 'Delegation', 'Koordination'] },
+    { q: 'Funktionen der Budgetierung', i: ['Planung', 'Koordination', 'Motivation', 'Kontrolle'], d: ['Dokumentation', 'Disziplinierung', 'Entlohnung'] },
+    { q: 'Merkmale guter Mitarbeiterführung', i: ['Zielsetzung', 'Delegation', 'Kommunikation', 'Feedback', 'Coaching'], d: ['Sanktion', 'Überwachung', 'Hierarchie'] },
+    { q: 'Werkzeuge des Prinzipals (Principal-Agent)', i: ['Transparenzerhöhung', 'Überwachung', 'Ergebnisbeteiligung'], d: ['Kündigung', 'Weisung', 'Delegation'] },
+    { q: 'Theorien der Neuen Institutionenökonomie', i: ['Property-Rights-Theorie', 'Principal-Agent-Theorie', 'Transaktionskostentheorie'], d: ['Spieltheorie', 'Systemtheorie', 'Evolutionstheorie'] },
+    { q: 'Merkmale eines Startups', i: ['jünger als 10 Jahre', 'hoch innovativ', 'signifikantes Wachstum'], d: ['profitabel', 'börsennotiert', 'mehr als 250 Mitarbeiter'] },
+    { q: 'Funktionen des Controllings', i: ['Anpassungs- und Innovationsfunktion', 'Zielausrichtungsfunktion', 'Service- und Unterstützungsfunktion'], d: ['Dokumentationsfunktion', 'Disziplinierungsfunktion'] },
+    { q: 'Formen der Personalentwicklung', i: ['Ausbildung', 'Fortbildung', 'Umschulung', 'Karriereplanung'], d: ['Leiharbeit', 'Kurzarbeit', 'Aufhebungsvertrag'] },
+    { q: 'Innovationsarten', i: ['Produktinnovation', 'Serviceinnovation', 'Geschäftsmodellinnovation', 'Prozessinnovation'], d: ['Preisinnovation', 'Standortinnovation'] },
+    { q: 'Perspektiven der Balanced Scorecard', i: ['Finanzen', 'Kunden', 'interne Prozesse', 'Lernen und Innovation'], d: ['Lieferanten', 'Umwelt', 'Wettbewerb'] },
+    { q: 'Kriterien der Kosten- und Leistungsrechnung', i: ['Kostenarten', 'Kostenstellen', 'Kostenträger'], d: ['Kostenzeiten', 'Kostenorte', 'Kostenziele'] },
+    { q: 'Merkmale „neutral“ bei Aufwand und Ertrag', i: ['betriebsfremd', 'außergewöhnlich', 'periodenfremd'], d: ['ordentlich', 'regelmäßig', 'betriebsbedingt'] },
+    { q: 'Phasen eines Unternehmens', i: ['Gründungsphase', 'Betriebsphase', 'Liquidationsphase'], d: ['Wachstumsphase', 'Reifephase'] },
+    { q: 'Produktionsfaktoren im Güterkreislauf', i: ['Arbeit', 'Betriebsmittel', 'Werkstoffe'], d: ['Kapital', 'Boden', 'Information'] },
+    { q: 'Der Betrieb als System ist …', i: ['offen', 'dynamisch', 'komplex', 'autonom', 'marktgerichtet', 'produktiv', 'sozial'], d: ['geschlossen', 'statisch', 'staatlich'] },
+    { q: 'Felder des Business Model Canvas', i: ['Schlüsselpartner', 'Schlüsselaktivitäten', 'Schlüsselressourcen', 'Wertangebot', 'Kundenbeziehungen', 'Kanäle', 'Kundensegmente', 'Kostenstruktur', 'Einnahmequellen'], d: ['Wettbewerber', 'Vision', 'Standort'] },
+    { q: 'Grenzen von KI', i: ['Halluzinationen', 'Korrelation statt Kausalität', 'Datenqualität', 'Bias', 'Black Box', 'Kosten'], d: ['Geschwindigkeit', 'Mustererkennung', 'Skalierbarkeit'] },
+    { q: 'Teilaufgaben im Führungskreislauf', i: ['Planung', 'Steuerung', 'Umsetzung', 'Kontrolle'], d: ['Finanzierung', 'Beschaffung'] },
+    { q: 'Wirtschaftsordnungen', i: ['kapitalistische Marktwirtschaft', 'sozialistische Planwirtschaft', 'soziale Marktwirtschaft'], d: ['Tauschwirtschaft', 'Kreislaufwirtschaft'] },
+    { q: 'Teilpläne der Personalplanung', i: ['Personalbedarfsplanung', 'Personalbeschaffungsplanung', 'Personalabbauplanung', 'Personaleinsatzplanung', 'Personalentwicklungsplanung'], d: ['Personalkostenplanung', 'Personalmarketingplanung'] }
+  ];
+  reg({
+    id: 'liste', name: 'Aufzählungen merken', short: 'Alle Punkte einer Liste', c: ['#f0abfc', '#9333ea'], par: 60,
+    how: function (l) { return 'Wie viele Punkte hat die Liste? Tippe alle richtigen an – Vorsicht, es sind falsche dabei.' + (l === 1 ? ' Die Anfangsbuchstaben helfen dir.' : ''); },
+    make: function (b, x) {
+      var L = x.level, n = [2, 2, 3][L - 1];
+      var pool = LISTS.filter(function (l) { return L === 1 ? l.i.length <= 5 : L === 2 ? l.i.length <= 7 : true; });
+      var list = U.shuffle(pool.slice()).slice(0, n), k = 0, S, left;
+      function show() {
+        S = list[k]; left = S.i.length;
+        var chips = S.i.concat(U.shuffle(S.d.slice()).slice(0, [2, 3, 3][L - 1]));
+        var slots = U.shuffle(S.i.slice());
+        b.innerHTML = '<div class="bw bw-list"><div class="dots">' + U.seq(n).map(function (i) { return '<i class="' + (i < k ? 'ok' : i === k ? 'now' : '') + '"></i>'; }).join('') + '</div>' +
+          '<div class="def-term"><span class="eyebrow">Nenne alle ' + S.i.length + '</span><b>' + esc(S.q) + '</b></div>' +
+          '<ol class="lslots">' + slots.map(function (t) { return '<li data-t="' + esc(t) + '"><span class="num">' + (L === 1 ? esc(t.charAt(0)) + '…' : '?') + '</span></li>'; }).join('') + '</ol>' +
+          '<div class="tray">' + U.shuffle(chips).map(function (t) { return '<button type="button" class="chip" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div></div>';
+        x.status('Liste ' + (k + 1) + ' von ' + n + ' · noch ' + left);
+      }
+      b.addEventListener('click', function (e) {
+        var c = e.target.closest('.chip'); if (!c || x.isDone() || c.disabled) return;
+        var t = c.dataset.t;
+        if (S.i.indexOf(t) >= 0) {
+          var li = $$('.lslots li', b).filter(function (l) { return l.dataset.t === t; })[0];
+          li.classList.add('ok'); li.innerHTML = '<span class="num">✓</span>' + esc(t); c.remove(); left--; x.sfx.ok();
+          if (!left) {
+            k++; x.status(S.q + ' – vollständig!', 'ok');
+            if (k === n) x.timeout(function () { x.win('Alle Listen vollständig!'); }, 500); else x.timeout(show, 1100);
+          } else x.status('Richtig! Noch ' + left + '.', 'ok');
+        } else {
+          c.disabled = true; c.classList.add('nope');
+          wrong(x, c, S.q + ': ' + S.i.join(', '), '„' + t + '“ gehört nicht zu „' + S.q + '“.');
+        }
+      });
+      x.solution(function () {
+        return '<p class="sol-q">' + esc(S.q) + ' (' + S.i.length + ')</p><ol class="sol-l">' + S.i.map(function (t) { return '<li><b>' + esc(t) + '</b></li>'; }).join('') + '</ol>' +
+          '<p><small>Nicht dazu gehören: ' + esc(S.d.join(', ')) + '</small></p>' +
+          merke('Eselsbrücke: Merk dir die Anfangsbuchstaben ' + S.i.map(function (t) { return t.charAt(0).toUpperCase(); }).join('-') + ' und die Anzahl (' + S.i.length + ').');
+      });
+      show();
+    }
+  });
+
+  RR._bwl = { FORMS: FORMS, RULES: RULES, DEFS: DEFS, LISTS: LISTS };
 })();

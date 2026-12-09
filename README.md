@@ -61,6 +61,9 @@ Modi: **Muss-können-Training** (nur Entscheidungsregeln & Bilanz), **Kurztraini
 | Rechen-Werkstatt | Formelsammlung anwenden: Deckungsbeitrag, Kapitalwert, EVA, ROI, Akkordlohn, Bestellmenge … |
 | Formel-Baukasten | Formeln aus Bausteinen zusammensetzen, mit falschen Bausteinen als Falle |
 | Faktencheck | Stimmt’s? Wischen oder antippen; falsch beantwortete Karten kommen wieder |
+| Definitions-Puzzle | Auswendiglernen: Definition aus Puzzleteilen in der richtigen Reihenfolge zusammensetzen (38 Definitionen) |
+| Lückentext | Auswendiglernen: fehlende Schlüsselwörter in Definitionen einsetzen, mit falschen Wörtern als Köder |
+| Aufzählungen merken | Auswendiglernen: alle Punkte einer Liste finden (SMART, Five Forces, 4 Ps, BSC, Business Model Canvas …) |
 
 Inhalte stehen in `bwl.js` (Spiele melden sich mit `set: 'bwl'` an, `weight` steuert die Häufigkeit).
 
