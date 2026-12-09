@@ -837,3 +837,28 @@ tr.droprow td.mxv { vertical-align: middle; }
 .bw-list .chip { cursor: pointer; touch-action: manipulation; }
 .chip.nope { opacity: 0.4; text-decoration: line-through; cursor: not-allowed; background: rgb(255 122 138 / 0.12); }
 .bw-def .chip, .bw-gap .chip, .bw-list .chip { justify-content: center; }
+
+/* Erklärkarte nach jeder Antwort */
+.xinfo { width: 100%; display: grid; gap: 6px; text-align: left; padding: 10px 14px; border-radius: 14px; background: rgb(255 255 255 / 0.05); border: 1px solid var(--edge); color: var(--muted); font-size: 0.9rem; line-height: 1.45; font-weight: 600; animation: xin 0.25s var(--ease-out, ease-out); }
+@keyframes xin { from { opacity: 0; transform: translateY(4px); } }
+.xinfo.ok { border-color: rgb(94 230 168 / 0.45); background: rgb(94 230 168 / 0.07); }
+.xinfo.bad { border-color: rgb(255 122 138 / 0.45); background: rgb(255 122 138 / 0.07); }
+.xinfo p, .sol-fx p { margin: 0; }
+.xinfo b { color: var(--text); }
+.xi-h { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 800; color: var(--accent-1); }
+.xi-h .i { width: 15px; height: 15px; }
+.xi-f { font: 600 1.05rem/1.3 var(--f-display); color: var(--accent-1) !important; }
+.xi-parts { margin: 0; display: grid; gap: 4px; }
+.xi-parts div { display: grid; grid-template-columns: minmax(64px, max-content) 1fr; gap: 10px; align-items: baseline; }
+.xi-parts dt { font-weight: 800; color: var(--text); white-space: nowrap; }
+.xi-parts dd { margin: 0; }
+.xi-bsp { padding: 6px 10px; border-radius: 10px; background: rgb(255 224 138 / 0.09); border: 1px solid rgb(255 224 138 / 0.22); }
+.xi-calc { color: var(--text); font-weight: 800; }
+.xi-sm { font-size: 0.85rem; }
+.xi-list { margin: 0; padding-left: 1.1em; display: grid; gap: 3px; }
+.xinfo .row { justify-content: center; margin-top: 4px; }
+.sol-fx { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--edge); display: grid; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .xinfo { animation: none; } }
+.xi-parts { grid-template-columns: max-content 1fr; column-gap: 12px; row-gap: 4px; }
+.xi-parts div { display: contents; }
+.xi-parts dt { max-width: 9.5em; white-space: normal; }
