@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Rätsel-Rallye</title>
-  <meta name="description" content="Rätsel-Rallye: über 20 zufällige Minispiele hintereinander – Lichter aus, Schiebepuzzle, Rohre, Memory, Labyrinth, Sudoku, Nonogramm und mehr.">
+  <meta name="description" content="Rätsel-Rallye: über 20 zufällige Minispiele hintereinander – plus BWL-Klausurtraining mit Entscheidungsmatrix, Bilanz-Baukasten, Rechtsformen, Formeln und mehr.">
   <meta name="theme-color" content="#14123a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -68,6 +68,19 @@
     <symbol id="g-mirror" viewBox="0 0 24 24"><path d="M12 2v20" stroke-dasharray="2 2"/><path d="M9 6 4 12l5 6Z"/><path d="M15 6l5 6-5 6Z"/></symbol>
     <symbol id="g-fireflies" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="3" ry="5"/><path d="M9.5 11C7 8 4 8 3 10s2 4 6.5 3M14.5 11C17 8 20 8 21 10s-2 4-6.5 3M10 6l-1-3M14 6l1-3"/><path d="M12 16v2"/></symbol>
     <symbol id="g-balance" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M4 7h16"/><path d="M4 7 2 13a2.5 2.5 0 0 0 4 0ZM20 7l-2 6a2.5 2.5 0 0 0 4 0Z"/></symbol>
+    <!-- BWL-Lernspiele -->
+    <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9.5 12 5l10 4.5-10 4.5Z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9.5V15"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+    <symbol id="g-ungewiss" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 4v16M15 4v16"/><path d="m16.5 14 1.3 1.3 2.2-2.6"/></symbol>
+    <symbol id="g-regeln" viewBox="0 0 24 24"><path d="M12 3v4M5 7h14"/><path d="M5 7 3 13a2.5 2.5 0 0 0 4 0ZM19 7l-2 6a2.5 2.5 0 0 0 4 0Z"/><path d="M9 21h6M12 7v14"/></symbol>
+    <symbol id="g-bilanz" viewBox="0 0 24 24"><path d="M3 5h18M12 5v15"/><path d="M5 9h5M5 12.5h4M5 16h5M14 9h5M14 12.5h4M14 16h5"/></symbol>
+    <symbol id="g-rechtsform" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10"/><path d="M2.5 10 12 4l9.5 6Z"/></symbol>
+    <symbol id="g-begriffe" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="15" rx="2"/><rect x="13" y="4" width="8" height="15" rx="2"/><path d="M5.5 9h3M5.5 12h3M15.5 8h3M15.5 11h3M15.5 14h2"/></symbol>
+    <symbol id="g-sortieren" viewBox="0 0 24 24"><path d="M3 14h7v6H3ZM14 14h7v6h-7Z"/><path d="M8.5 3h7v5h-7Z"/><path d="M12 8v2.5M6.5 10.5h11M6.5 10.5V14M17.5 10.5V14"/></symbol>
+    <symbol id="g-reihenfolge" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 5l1.5-1v4M3.5 11h2.5l-2.5 3h2.5M3.5 16.5h2a1 1 0 0 1 0 2h-1 1a1 1 0 0 1 0 2h-2"/></symbol>
+    <symbol id="g-rechnen" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><rect x="8" y="6" width="8" height="3.5" rx="1"/><path d="M8.5 13h1M12 13h1M15 13h.5M8.5 16.5h1M12 16.5h1M15 16.5h.5"/></symbol>
+    <symbol id="g-formel" viewBox="0 0 24 24"><path d="M4 18c2 0 2.5-1.5 3-4l1.2-6c.5-2.5 1-4 3-4"/><path d="M5 9h6"/><path d="m14 10 6 7M20 10l-6 7"/></symbol>
+    <symbol id="g-fakten" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="m8 9 2 2 4-4"/><path d="m8 15 4 4M12 15l-4 4"/><path d="M15.5 16.5h1.5"/></symbol>
     <symbol id="g-path" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h6a3 3 0 0 1 0 6h-2a3 3 0 0 0 0 6h6"/></symbol>
   </svg>
 
@@ -101,10 +114,48 @@
         </svg>
       </div>
       <h1 class="title">Rätsel<span>-Rallye</span></h1>
-      <p class="lead"><b id="gameCount">20</b> verschiedene Minispiele, zufällig hintereinander. Jedes Rätsel wird neu erzeugt – keine Runde ist wie die andere.</p>
+      <p class="lead"><b id="gameCount">20</b> verschiedene Minispiele, zufällig hintereinander. Jedes Rätsel wird neu erzeugt – keine Runde ist wie die andere. Neu: <a href="#h-bwl">BWL-Klausurtraining</a>.</p>
     </header>
 
     <main>
+      <section class="bwl" aria-labelledby="h-bwl">
+        <div class="bwl-head">
+          <span class="bwl-badge" aria-hidden="true"><svg class="i"><use href="#i-cap"/></svg></span>
+          <div>
+            <h2 id="h-bwl" class="sec-title">BWL-Klausurtraining</h2>
+            <p class="note">Einführung in die BWL (DHBW Mannheim, WiSe 2026): Spiele statt Karteikarten. Jede Aufgabe wird neu erzeugt. Fehler kosten Punkte und landen am Ende in deiner Liste <b>„Zum Wiederholen“</b>.</p>
+          </div>
+        </div>
+        <div class="mode-grid">
+          <button class="mode featured" type="button" data-mode="bwlfocus" style="--c1:#ffe08a;--c2:#f59e0b">
+            <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg></span>
+            <span class="m-name">Muss-können-Training</span><span class="m-sub">Entscheidungsregeln &amp; Bilanz · 6 Aufgaben</span><span class="best"></span>
+          </button>
+          <button class="mode" type="button" data-mode="bwl5" style="--c1:#5eead4;--c2:#0e9f9a">
+            <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-bolt"/></svg></span>
+            <span class="m-name">Kurztraining</span><span class="m-sub">5 gemischte Aufgaben</span><span class="best"></span>
+          </button>
+          <button class="mode" type="button" data-mode="bwl10" style="--c1:#ff9ad5;--c2:#c026d3">
+            <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-cap"/></svg></span>
+            <span class="m-name">Klausur-Simulation</span><span class="m-sub">10 Aufgaben, wird schwerer</span><span class="best"></span>
+          </button>
+          <button class="mode" type="button" data-mode="bwlinf" style="--c1:#a5b4fc;--c2:#6d43e0">
+            <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></span>
+            <span class="m-name">BWL endlos</span><span class="m-sub">so lange du willst</span><span class="best"></span>
+          </button>
+        </div>
+        <p class="note">Laut Dozent „muss man können“: Entscheidungsregeln bei Ungewissheit (Laplace, Minimax, Maximax, Hurwicz) und eine Bilanz aus einem langen Text aufstellen – diese Aufgaben kommen in jeder Runde öfter dran. Regeln unter Risiko werden nicht abgefragt (kommen nicht dran).</p>
+        <div class="sec-head bwl-practice">
+          <h3 class="sec-title">Einzeln üben</h3>
+          <div class="seg" role="radiogroup" aria-label="Schwierigkeit">
+            <button type="button" role="radio" aria-checked="true" data-plevel="1">Leicht</button>
+            <button type="button" role="radio" aria-checked="false" data-plevel="2">Mittel</button>
+            <button type="button" role="radio" aria-checked="false" data-plevel="3">Schwer</button>
+          </div>
+        </div>
+        <ul id="bwlGallery" class="gallery"></ul>
+      </section>
+
       <section class="modes" aria-labelledby="h-modes">
         <h2 id="h-modes" class="sec-title">Rallye starten</h2>
         <div class="mode-grid">
@@ -190,5 +241,6 @@
 
   <script src="game.js" defer></script>
   <script src="games.js" defer></script>
+  <script src="bwl.js" defer></script>
 </body>
 </html>

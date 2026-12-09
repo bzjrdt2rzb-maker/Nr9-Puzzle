@@ -43,9 +43,30 @@ Jedes gelöste Rätsel gibt Punkte plus Tempo-Bonus (bis zu drei Sterne). Wer fe
 | Waage | Aus Waagen im Gleichgewicht Gewichte umrechnen |
 | Ein-Strich-Weg | Einen Weg ziehen, der jedes Feld genau einmal besucht |
 
+## BWL-Klausurtraining
+
+Lernspiele zur Vorlesung *Einführung in die BWL* (DHBW Mannheim, WiSe 2026), aufgebaut aus der Vorlesungszusammenfassung. Jede Aufgabe wird zufällig neu erzeugt. Fehler kosten Punkte und landen mit einem Merksatz in der Liste **„Zum Wiederholen“** am Ende der Runde.
+
+Modi: **Muss-können-Training** (nur Entscheidungsregeln & Bilanz), **Kurztraining** (5), **Klausur-Simulation** (10), **BWL endlos**. Die Klausurschwerpunkte laut Dozent (Entscheidungsregeln bei Ungewissheit, Bilanz aus Text) kommen in jeder Runde öfter dran; Regeln unter Risiko werden nicht abgefragt.
+
+| Spiel | Mechanik |
+| --- | --- |
+| Entscheidungsmatrix | Laplace, Minimax, Maximax oder Hurwicz selbst durchrechnen: Zeilenwerte antippen bzw. eintippen, dann Alternative wählen |
+| Wer wählt was? | Entscheidungsregeln per Drag & Drop der Alternative zuordnen, die sie wählen |
+| Bilanz-Baukasten | Posten aus einem Fließtext auf Anlage-/Umlaufvermögen, Eigen-/Fremdkapital oder „nicht in die Bilanz“ ziehen; auf Schwer das Eigenkapital als Differenz berechnen |
+| Rechtsform-Steckbriefe | Mindestkapital, Haftung, Leitung, Besonderheit in eine Tabelle puzzeln |
+| Begriffs-Memory | Begriff und Definition als Paar finden |
+| Sortiermaschine | Begriffe in Fächer sortieren (Finanzierungsmatrix, BCG, SWOT, AI Act, Standortfaktoren …) |
+| Reihenfolge | Abläufe ordnen (M&A, Liquidation, GuV-Schema, Hype Cycle, Maslow …) |
+| Rechen-Werkstatt | Formelsammlung anwenden: Deckungsbeitrag, Kapitalwert, EVA, ROI, Akkordlohn, Bestellmenge … |
+| Formel-Baukasten | Formeln aus Bausteinen zusammensetzen, mit falschen Bausteinen als Falle |
+| Faktencheck | Stimmt’s? Wischen oder antippen; falsch beantwortete Karten kommen wieder |
+
+Inhalte stehen in `bwl.js` (Spiele melden sich mit `set: 'bwl'` an, `weight` steuert die Häufigkeit).
+
 ## Technik
 
-Ohne Build-Schritt: `index.html`, `style.css`, `game.js` (Menü, Runden, Punkte, Ton) und `games.js` (alle Minispiele, angemeldet über `RR.register()`).
+Ohne Build-Schritt: `index.html`, `style.css`, `game.js` (Menü, Runden, Punkte, Ton), `games.js` (alle Minispiele, angemeldet über `RR.register()`) und `bwl.js` (BWL-Lernspiele).
 Alle Grafiken sind SVG, alle Töne werden per WebAudio erzeugt. Komplett per Tastatur, Maus oder Touch spielbar; „Animationen aus“ reduziert Bewegung.
 
 Neues Minispiel hinzufügen: in `games.js` ein weiteres `reg({ id, name, short, how, c, par, make })` anlegen und in `index.html` ein Symbol `g-<id>` ergänzen.
