@@ -200,6 +200,8 @@
       reduce: function () { return store.d.reduce; },
       isDone: function () { return won || dead; },
       misses: [],
+      /* Lernspiele hinterlegen hier, wie die Lösung samt Erklärung aussieht (HTML) */
+      solution: function (fn) { ctx.solveFn = fn; },
       /* Lernspiele melden Fehler mit einem Merksatz: kostet Punkte, landet in der Wiederholungsliste */
       miss: function (note) { ctx.misses.push(note || ''); },
       status: function (t, kind) { var s = $('#status'); s.textContent = t || ''; s.className = 'status' + (kind ? ' ' + kind : ''); },
@@ -237,6 +239,21 @@
     cur = { game: g, ctx: ctx, level: level, t0: performance.now() };
     try { g.make(board, ctx); } catch (err) { console.error(err); ctx.status('Dieses Rätsel hat sich verhakt. Tippe auf „Neu mischen“.', 'bad'); }
     $('#btnReroll').hidden = g.noReroll === true;
+    $('#btnSolve').hidden = !ctx.solveFn;
+  }
+  /* Lösung mit Erklärung: kostet einmal pro Aufgabe Punkte wie ein Fehler, die Zeit läuft weiter */
+  function showSolution() {
+    if (!cur || !cur.ctx.solveFn || cur.ctx.isDone()) return;
+    var html;
+    try { html = cur.ctx.solveFn(); } catch (e) { console.error(e); return; }
+    if (!cur.ctx.solvedShown) { cur.ctx.solvedShown = true; cur.ctx.misses.push(''); }
+    var box = overlay('<div class="sol"><p class="eyebrow">' + U.icon('i-bulb') + ' Lösung mit Erklärung</p><h2>' + U.esc(cur.game.name) + '</h2>' +
+      '<div class="sol-body">' + html + '</div>' +
+      '<p class="sol-note">Probier die Aufgabe jetzt selbst zu Ende oder mische eine neue. Das Ansehen der Lösung zählt wie ein Fehler (−20 Punkte).</p>' +
+      '<div class="row"><button class="btn primary big" type="button" data-close data-autofocus>' + U.icon('i-play') + '<span>Weiter üben</span></button></div></div>',
+      { cls: 'pop wide', onEsc: closeOverlay });
+    $('[data-close]', box).addEventListener('click', closeOverlay);
+    setTimeout(function () { box.scrollTop = 0; }, 80);
   }
 
   function startRound() {
@@ -489,6 +506,7 @@
     $('#hudSound').addEventListener('click', function () { store.d.sound = !store.d.sound; store.save(); syncSettings(); tone(660, 0.08); });
     $('#btnMotion').addEventListener('click', function () { store.d.reduce = !store.d.reduce; store.save(); syncSettings(); });
     $('#btnHome').addEventListener('click', askLeave);
+    $('#btnSolve').addEventListener('click', function () { sfx.tap(); showSolution(); });
     $('#btnSkip').addEventListener('click', function () { if (cur && !cur.ctx.isDone()) { sfx.tap(); finishRound(true); } });
     $('#btnReroll').addEventListener('click', function () { if (cur && !cur.ctx.isDone()) { var t0 = cur.t0; mountGame(cur.game, cur.level); cur.t0 = t0; sfx.tap(); } });
     $('#btnEnd').addEventListener('click', function () { if (cur) { cur.ctx.destroy(); cur = null; } endRun(); });

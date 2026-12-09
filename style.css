@@ -788,3 +788,29 @@ tr.droprow td.mxv { vertical-align: middle; }
   .ek-in .row { flex-direction: column; align-items: stretch; }
   .story { max-height: 28vh; font-size: 0.9rem; }
 }
+
+/* Lösung mit Erklärung */
+.sol { text-align: left; }
+.sol .eyebrow, .sol h2 { text-align: center; }
+.sol .eyebrow { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.sol .eyebrow .i { width: 18px; height: 18px; color: var(--accent-1); }
+.sol-body { display: grid; gap: var(--s3); margin: var(--s3) 0; font-size: 0.92rem; color: var(--muted); }
+.sol-body p { margin: 0; }
+.sol-body b { color: var(--text); }
+.sol-body small { color: var(--faint); }
+.sol-body h3 { margin: 0 0 4px; font: 600 1.1rem/1.2 var(--f-display); color: var(--text); }
+.sol-body h4 { margin: 6px 0 2px; font: 600 0.95rem/1.2 var(--f-display); color: var(--accent-1); display: flex; justify-content: space-between; gap: 8px; }
+.sol-scroll { overflow-x: auto; }
+.sol-t { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.sol-t th { text-align: left; color: var(--accent-1); font-weight: 900; padding: 6px 8px; border-bottom: 1px solid var(--edge-hi); }
+.sol-t td { padding: 6px 8px; border-bottom: 1px solid var(--edge); vertical-align: top; }
+.sol-l { margin: 0; padding-left: 1.2em; display: grid; gap: 5px; }
+.sol .win { color: var(--ok) !important; } .sol .lose { color: var(--bad) !important; }
+.sol-res { padding: 8px 12px; border-radius: 12px; background: rgb(94 230 168 / 0.1); color: var(--text) !important; }
+.sol-merke { padding: 8px 12px; border-radius: 12px; background: rgb(255 224 138 / 0.1); border: 1px solid rgb(255 224 138 / 0.3); }
+.sol-q { font: 600 1.05rem/1.35 var(--f-display); color: var(--text) !important; }
+.sol-formula { font: 600 1.3rem/1.3 var(--f-display); color: var(--accent-1) !important; text-align: center; }
+.sol-bil { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.sol-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s3); }
+.sol-note { font-size: 0.82rem; color: var(--faint); text-align: center; margin: 0 0 var(--s4); }
+@media (max-width: 560px) { .sol-bil { grid-template-columns: 1fr; } }

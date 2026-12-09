@@ -96,6 +96,12 @@
     return { clear: function () { pick(null); } };
   }
   function zoneAttrs(id, label) { return ' data-zone="' + id + '" role="button" tabindex="0" aria-label="' + esc(label) + '"'; }
+  /* Bausteine für „Lösung zeigen“ (Strings sind schon escaped) */
+  function tbl(head, rows) {
+    return '<div class="sol-scroll"><table class="sol-t"><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+  }
+  function merke(t) { return '<p class="sol-merke"><b>Merke:</b> ' + esc(t) + '</p>'; }
   function wrong(x, el, note, msg) {
     x.sfx.err(); if (el) x.shake(el);
     x.miss(note); x.status(msg || note, 'bad');
@@ -117,14 +123,14 @@
       f: 'je Zeile das Minimum, davon das größte',
       note: 'Minimax (Pessimist): In jeder Zeile das schlechteste Ergebnis (Minimum) suchen – davon das größte wählen.',
       val: function (r) { return min(r); },
-      calc: function (r) { return 'Minimum der Zeile = ' + fmt(min(r)); }
+      calc: function (r) { return 'min(' + r.map(function (v) { return fmt(v); }).join('; ') + ') = ' + fmt(min(r)); }
     },
     maximax: {
       name: 'Maximax', col: 'Zeilen-Max', tap: 'max',
       f: 'je Zeile das Maximum, davon das größte',
       note: 'Maximax (Optimist): In jeder Zeile das beste Ergebnis (Maximum) suchen – davon das größte wählen.',
       val: function (r) { return max(r); },
-      calc: function (r) { return 'Maximum der Zeile = ' + fmt(max(r)); }
+      calc: function (r) { return 'max(' + r.map(function (v) { return fmt(v); }).join('; ') + ') = ' + fmt(max(r)); }
     },
     hurwicz: {
       name: 'Hurwicz', col: 'Hu-Wert',
@@ -196,6 +202,14 @@
         (tap ? '' : '<div class="row"><button type="button" class="btn primary small" data-check>' + U.icon('i-check') + '<span>Werte prüfen</span></button></div>') +
         '<p class="hint" aria-live="polite"></p></div>';
       var hint = $('.hint', b);
+      x.solution(function () {
+        return '<p><b>' + esc(ruleName(rule, lam)) + '</b>: ' + esc(R.f) + '</p>' +
+          tbl(['Alternative', 'Rechnung', esc(R.col)], M.map(function (r, a) {
+            return ['A' + (a + 1) + ' <small>' + esc(sc.a[a]) + '</small>', esc(R.calc(r, lam)), (a === w ? '<b class="win">' : '<b>') + fmt(vals[a]) + (a === w ? ' ✓' : '') + '</b>'];
+          })) +
+          '<p class="sol-res">Gewählt wird <b>A' + (w + 1) + ' (' + esc(sc.a[w]) + ')</b>, weil ' + fmt(vals[w]) + ' der höchste Wert in der Spalte „' + esc(R.col) + '“ ist.</p>' +
+          merke(R.note + (rule === 'hurwicz' ? ' λ = 0 entspricht Minimax, λ = 1 entspricht Maximax.' : ''));
+      });
 
       function toPhase2() {
         phase = 2; x.sfx.ok();
@@ -279,6 +293,15 @@
         M.map(function (r, a) {
           return '<tr class="droprow"' + zoneAttrs('a' + a, 'Alternative A' + (a + 1)) + '>' + altHead(sc, a, false) + r.map(function (v) { return '<td><span class="cell num">' + fmt(v) + '</span></td>'; }).join('') + '<td class="mxv"><div class="rslot"></div></td></tr>';
         }).join('') + '</tbody></table></div></div>';
+      x.solution(function () {
+        return '<p>Für jede Regel die Entscheidungswerte je Alternative berechnen und dann den höchsten Wert wählen:</p>' +
+          tbl(['Alternative'].concat(rules.map(function (r) { return esc(ruleName(r, lam)); })), M.map(function (row, a) {
+            return ['A' + (a + 1) + ' <small>' + esc(sc.a[a]) + '</small>'].concat(rules.map(function (r, j) {
+              return W[j] === a ? '<b class="win">' + fmt(RULES[r].val(row, lam)) + ' ✓</b>' : fmt(RULES[r].val(row, lam));
+            }));
+          })) +
+          '<ul class="sol-l">' + rules.map(function (r, j) { return '<li><b>' + esc(ruleName(r, lam)) + ' → A' + (W[j] + 1) + '</b>: ' + esc(RULES[r].note) + '</li>'; }).join('') + '</ul>';
+      });
       dnd(b, x, function (chip, zone) {
         var r = chip.dataset.rule, a = +zone.dataset.zone.slice(1), R = RULES[r];
         if (W[rules.indexOf(r)] === a) {
@@ -366,6 +389,20 @@
         zone('FK') + '<div class="tot"><span>Summe Passiva</span><b class="num" data-tot="P">0 €</b></div></div></div>' +
         (cnt.X ? zone('X') : '') + '</div>';
 
+      x.solution(function () {
+        function sec(k, title) {
+          var its = items.filter(function (i) { return i.k === k; });
+          if (!its.length && !(k === 'EK' && L === 3)) return '';
+          var tot = sum(its.map(function (i) { return i.v; }));
+          return '<h4>' + title + (k === 'X' ? '' : ' <span class="num">' + eur(k === 'EK' ? ek : tot) + '</span>') + '</h4><ul class="sol-l">' +
+            its.map(function (i) { return '<li><b>' + esc(i.p.s) + '</b> → ' + esc(i.p.p) + (k === 'X' ? '' : ' (' + eur(i.v) + ')') + '<br><small>' + esc(i.p.why) + '</small></li>'; }).join('') +
+            (k === 'EK' && L === 3 ? '<li><b>Eigenkapital als Restgröße</b>: ' + eur(aktiva) + ' − ' + eur(fk) + ' = ' + eur(ek) + '</li>' : '') + '</ul>';
+        }
+        return '<div class="sol-bil"><div><h3>Aktiva</h3>' + sec('AV', 'Anlagevermögen') + sec('UV', 'Umlaufvermögen') + '<p class="sol-res">Summe Aktiva: <b>' + eur(aktiva) + '</b></p></div>' +
+          '<div><h3>Passiva</h3>' + sec('EK', 'Eigenkapital') + sec('FK', 'Fremdkapital') + '<p class="sol-res">Summe Passiva: <b>' + eur(ek + fk) + '</b></p></div></div>' +
+          sec('X', 'Nicht in die Bilanz') +
+          merke('Aktiva = Mittelverwendung (Anlagevermögen dauerhaft, Umlaufvermögen kurzfristig). Passiva = Mittelherkunft (Eigenkapital der Eigentümer, Fremdkapital = Schulden inkl. Rückstellungen). Stromgrößen wie Umsatz, Löhne oder Abschreibungen gehören in die GuV. Aktiva = Passiva!');
+      });
       function paint() {
         Object.keys(sums).forEach(function (k) { var el = $('[data-sum="' + k + '"]', b); if (el) el.textContent = eur(sums[k]); });
         var A = sums.AV + sums.UV, P = sums.EK + sums.FK;
@@ -447,6 +484,11 @@
         forms.map(function (f, fi) {
           return '<tr><th scope="row">' + esc(f.n) + '</th>' + cols.map(function (c) { return '<td class="rf-c"' + zoneAttrs(fi + ':' + c[0], f.n + ', ' + c[1]) + '></td>'; }).join('') + '</tr>';
         }).join('') + '</tbody></table></div></div>';
+      x.solution(function () {
+        return tbl(['Rechtsform'].concat(cols.map(function (c) { return c[1]; })), forms.map(function (f) {
+          return ['<b>' + esc(f.n) + '</b>'].concat(cols.map(function (c) { return esc(f[c[0]]); }));
+        })) + merke('Personengesellschaften (GbR, OHG, KG): kein Mindestkapital, persönliche Haftung, Selbstorganschaft. Kapitalgesellschaften (GmbH 25.000 €, UG 1 €, AG 50.000 €, SE 120.000 €): Haftung nur mit dem Gesellschaftsvermögen, Fremdorganschaft.');
+      });
       dnd(b, x, function (chip, z) {
         if (z.classList.contains('filled')) return;
         var parts = z.dataset.zone.split(':'), f = forms[+parts[0]], c = parts[1];
@@ -520,6 +562,9 @@
         return '<button type="button" class="tcard' + (d.term ? ' term' : ' def') + '" data-i="' + i + '" aria-label="Karte ' + (i + 1) + ', verdeckt"><span class="tc-in"><span class="tc-back" aria-hidden="true">' + U.icon('g-begriffe') + '</span><span class="tc-front">' + esc(d.t) + '</span></span></button>';
       }).join('') + '</div>';
       var open = [], found = 0, lock = false, tries = 0;
+      x.solution(function () {
+        return '<ul class="sol-l">' + set.map(function (p) { return '<li><b>' + esc(p[0]) + '</b>: ' + esc(p[1]) + '</li>'; }).join('') + '</ul>';
+      });
       b.addEventListener('click', function (e) {
         var el = e.target.closest('.tcard'); if (!el || lock || x.isDone() || el.classList.contains('up')) return;
         el.classList.add('up'); x.sfx.tap(); open.push(el);
@@ -611,6 +656,12 @@
         var p = bb.split('|');
         return '<div class="bin"' + zoneAttrs(String(k), p[0]) + '><div class="bin-h"><b>' + esc(p[0]) + '</b>' + (p[1] ? '<small>' + esc(p[1]) + '</small>' : '') + '</div><ul class="bin-l"></ul></div>';
       }).join('') + '</div></div>';
+      x.solution(function () {
+        return '<div class="sol-bins">' + S.b.map(function (bb, k) {
+          var p = bb.split('|'), its = picked.filter(function (it) { return it[1] === k; });
+          return '<div><h4>' + esc(p[0]) + (p[1] ? ' <small>' + esc(p[1]) + '</small>' : '') + '</h4><ul class="sol-l">' + (its.length ? its.map(function (it) { return '<li>' + esc(it[0]) + '</li>'; }).join('') : '<li><small>diesmal nichts</small></li>') + '</ul></div>';
+        }).join('') + '</div>' + merke(S.note);
+      });
       dnd(b, x, function (chip, z) {
         var k = +z.dataset.zone, it = picked[+chip.dataset.i];
         if (+chip.dataset.k === k) {
@@ -653,6 +704,9 @@
       b.innerHTML = '<div class="bw bw-seq"><span class="eyebrow">' + esc(S.t) + '</span><ol class="seq-done"></ol><div class="seq-pool">' +
         order.map(function (k) { return '<button type="button" class="chip" data-k="' + k + '">' + esc(S.s[k]) + '</button>'; }).join('') + '</div></div>';
       var doneList = $('.seq-done', b);
+      x.solution(function () {
+        return '<p><b>' + esc(S.t) + '</b> – richtige Reihenfolge:</p><ol class="sol-l">' + S.s.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
+      });
       b.addEventListener('click', function (e) {
         var el = e.target.closest('.chip'); if (!el || x.isDone() || el.disabled) return;
         var k = +el.dataset.k;
@@ -807,6 +861,11 @@
         $('.rin', b).focus();
         x.status('Aufgabe ' + (k + 1) + ' von ' + n);
       }
+      x.solution(function () {
+        return '<p class="sol-q">' + esc(task.q) + '</p>' + tbl(['Gegeben', 'Wert'], task.given.map(function (g) { return [esc(g[0]), '<b>' + esc(g[1]) + '</b>']; })) +
+          '<p><b>Formel:</b> ' + esc(task.f) + '</p><p><b>Rechenweg:</b> ' + esc(task.sol) + '</p>' +
+          '<p class="sol-res">Ergebnis: <b>' + fmt(task.ans) + (task.unit ? ' ' + esc(task.unit) : '') + '</b></p>';
+      });
       function next() { k++; if (k === n) x.win('Alle ' + n + ' Aufgaben gelöst!'); else show(); }
       function go() {
         if (x.isDone()) return;
@@ -874,6 +933,11 @@
           '<div class="row"><button type="button" class="btn ghost small" data-clear>' + U.icon('i-del') + '<span>Leeren</span></button><button type="button" class="btn primary small" data-ok>' + U.icon('i-check') + '<span>Prüfen</span></button></div></div>';
         x.status('Formel ' + (k + 1) + ' von ' + n);
       }
+      x.solution(function () {
+        return '<p><b>' + esc(F.n) + '</b></p><p class="sol-formula">' + esc(F.l) + ' = ' + esc(F.r[0].join(' ')) + '</p>' +
+          (F.r.length > 1 ? '<p><small>Ebenfalls richtig: ' + F.r.slice(1).map(function (r) { return esc(F.l + ' = ' + r.join(' ')); }).join(' · ') + '</small></p>' : '') +
+          '<p><small>Nicht dazu gehören: ' + esc(F.d.join(', ')) + '</small></p>';
+      });
       function paint() {
         $('.fslot', b).innerHTML = built.map(function (el, i) { return '<button type="button" class="chip tok in" data-b="' + i + '">' + esc(el.textContent) + '</button>'; }).join('');
       }
@@ -971,6 +1035,10 @@
         '<div class="fbtns"><button type="button" class="btn fno" data-a="0">' + U.icon('i-x') + '<span>Falsch</span></button><button type="button" class="btn fyes" data-a="1">' + U.icon('i-check') + '<span>Stimmt</span></button></div>' +
         '<div class="fexp" aria-live="polite"></div></div>';
       var card = $('.fcard', b), exp = $('.fexp', b);
+      x.solution(function () {
+        var f = stack[0];
+        return '<p class="sol-q">„' + esc(f[1]) + '“</p><p class="sol-res">Die Aussage ist <b class="' + (f[0] ? 'win' : 'lose') + '">' + (f[0] ? 'richtig' : 'falsch') + '</b>.</p><p>' + esc(f[2]) + '</p>';
+      });
       function paint() {
         var f = stack[0]; card.className = 'fcard'; card.style.transform = '';
         card.innerHTML = '<span class="eyebrow">' + (right + 1 > n ? n : right + 1) + ' von ' + n + (stack.length > n - right ? ' · Wiederholung' : '') + '</span><p>' + esc(f[1]) + '</p>';

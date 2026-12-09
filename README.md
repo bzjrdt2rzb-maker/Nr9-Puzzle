@@ -45,7 +45,7 @@ Jedes gelöste Rätsel gibt Punkte plus Tempo-Bonus (bis zu drei Sterne). Wer fe
 
 ## BWL-Klausurtraining
 
-Lernspiele zur Vorlesung *Einführung in die BWL* (DHBW Mannheim, WiSe 2026), aufgebaut aus der Vorlesungszusammenfassung. Jede Aufgabe wird zufällig neu erzeugt. Fehler kosten Punkte und landen mit einem Merksatz in der Liste **„Zum Wiederholen“** am Ende der Runde.
+Lernspiele zur Vorlesung *Einführung in die BWL* (DHBW Mannheim, WiSe 2026), aufgebaut aus der Vorlesungszusammenfassung. Jede Aufgabe wird zufällig neu erzeugt. Über **„Lösung zeigen“** gibt es in jedem Spiel die Lösung mit Rechenweg bzw. Begründung (zählt wie ein Fehler). Fehler kosten Punkte und landen mit einem Merksatz in der Liste **„Zum Wiederholen“** am Ende der Runde.
 
 Modi: **Muss-können-Training** (nur Entscheidungsregeln & Bilanz), **Kurztraining** (5), **Klausur-Simulation** (10), **BWL endlos**. Die Klausurschwerpunkte laut Dozent (Entscheidungsregeln bei Ungewissheit, Bilanz aus Text) kommen in jeder Runde öfter dran; Regeln unter Risiko werden nicht abgefragt.
 
