@@ -109,7 +109,11 @@
     bwl10: { n: 10, name: 'Klausur-Simulation', sub: '10 Aufgaben', set: 'bwl' },
     bwlinf: { n: Infinity, name: 'BWL endlos', sub: 'bis du aufhörst', set: 'bwl' },
     bwlmemo: { n: 6, name: 'Auswendiglern-Runde', sub: 'Definitionen, Lücken, Aufzählungen', set: 'bwl', only: ['defpuzzle', 'luecke', 'liste'] },
-    bwlmemoinf: { n: Infinity, name: 'Auswendiglernen endlos', sub: 'bis du aufhörst', set: 'bwl', only: ['defpuzzle', 'luecke', 'liste'] }
+    bwlmemoinf: { n: Infinity, name: 'Auswendiglernen endlos', sub: 'bis du aufhörst', set: 'bwl', only: ['defpuzzle', 'luecke', 'liste'] },
+    bwldet: { n: 4, name: 'Details-Runde', sub: 'alles aus den Folien', set: 'bwl', only: ['detmix', 'dettf'] },
+    bwldetinf: { n: Infinity, name: 'Details endlos', sub: 'bis du aufhörst', set: 'bwl', only: ['detmix', 'dettf'] },
+    bwlgl: { n: 6, name: 'Begriffe-Runde', sub: 'Fachbegriffe, Definitionen, Abkürzungen', set: 'bwl', only: ['glkarte', 'glwahl', 'glpaare', 'abk'] },
+    bwlglinf: { n: Infinity, name: 'Begriffe endlos', sub: 'bis du aufhörst', set: 'bwl', only: ['glkarte', 'glwahl', 'glpaare', 'abk'] }
   };
   var run = null;      // laufende Rallye
   var cur = null;      // laufendes Minispiel {game, ctx, t0, level}
@@ -242,6 +246,7 @@
     try { g.make(board, ctx); } catch (err) { console.error(err); ctx.status('Dieses Rätsel hat sich verhakt. Tippe auf „Neu mischen“.', 'bad'); }
     $('#btnReroll').hidden = g.noReroll === true;
     $('#btnSolve').hidden = !ctx.solveFn;
+    $('#btnHelp').hidden = !(g.set === 'bwl' && RR.help);
   }
   /* Lösung mit Erklärung: kostet einmal pro Aufgabe Punkte wie ein Fehler, die Zeit läuft weiter */
   function showSolution() {
@@ -446,8 +451,11 @@
     });
     $('#gameCount').textContent = inSet('puzzle').length;
     $('#gallery').innerHTML = galleryHtml(inSet('puzzle'));
-    $('#bwlGallery').innerHTML = galleryHtml(inSet('bwl').filter(function (g) { return g.cat !== 'memo'; }));
+    $('#bwlGallery').innerHTML = galleryHtml(inSet('bwl').filter(function (g) { return !g.cat; }));
     $('#memoGallery').innerHTML = galleryHtml(inSet('bwl').filter(function (g) { return g.cat === 'memo'; }));
+    $('#detGallery').innerHTML = galleryHtml(inSet('bwl').filter(function (g) { return g.cat === 'detail'; }));
+    $('#glGallery').innerHTML = galleryHtml(inSet('bwl').filter(function (g) { return g.cat === 'begriffe'; }));
+    (RR.onMenu || []).forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
     renderStats();
     setTab(store.d.tab || 'spiele', true); setBcat(store.d.bcat || 'klausur', true);
     syncSettings();
@@ -461,8 +469,9 @@
     if (store.d.tab !== t) { store.d.tab = t; store.save(); }
     if (!quiet && history.replaceState) history.replaceState(null, '', '#' + t);
   }
+  var BCATS = ['klausur', 'memo', 'detail', 'begriffe'], HASHCAT = { auswendiglernen: 'memo', details: 'detail', begriffe: 'begriffe', klausur: 'klausur' };
   function setBcat(c) {
-    if (c !== 'memo') c = 'klausur';
+    if (BCATS.indexOf(c) < 0) c = 'klausur';
     $$('[data-bcat]').forEach(function (b) { var on = b.dataset.bcat === c; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
     $$('[data-bpane]').forEach(function (el) { el.hidden = el.dataset.bpane !== c; });
     if (store.d.bcat !== c) { store.d.bcat = c; store.save(); }
@@ -551,15 +560,17 @@
     $$('[data-bcat]').forEach(function (b) { b.addEventListener('click', function () { sfx.tap(); setBcat(b.dataset.bcat); }); });
     $$('[data-goto]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); setTab(a.dataset.goto); $('.tabs').scrollIntoView({ block: 'start' }); }); });
     tabKeys('[data-tab]', setTab); tabKeys('[data-bcat]', setBcat);
-    window.addEventListener('hashchange', function () { var t = location.hash.slice(1); if (TABS.indexOf(t) >= 0) setTab(t, true); else if (t === 'auswendiglernen') { setTab('bwl', true); setBcat('memo'); } });
-    var h = location.hash.slice(1); if (TABS.indexOf(h) >= 0) { store.d.tab = h; } else if (h === 'auswendiglernen') { store.d.tab = 'bwl'; store.d.bcat = 'memo'; }
+    window.addEventListener('hashchange', function () { var t = location.hash.slice(1); if (TABS.indexOf(t) >= 0) setTab(t, true); else if (HASHCAT[t]) { setTab('bwl', true); setBcat(HASHCAT[t]); } });
+    var h = location.hash.slice(1); if (TABS.indexOf(h) >= 0) { store.d.tab = h; } else if (HASHCAT[h]) { store.d.tab = 'bwl'; store.d.bcat = HASHCAT[h]; }
     $('#btnHome').addEventListener('click', askLeave);
     $('#btnSolve').addEventListener('click', function () { sfx.tap(); showSolution(); });
+    $('#btnHelp').addEventListener('click', function () { if (cur && RR.help) { sfx.tap(); RR.help.forBoard($('#board'), cur.game); } });
     $('#btnSkip').addEventListener('click', function () { if (cur && !cur.ctx.isDone()) { sfx.tap(); finishRound(true); } });
     $('#btnReroll').addEventListener('click', function () { if (cur && !cur.ctx.isDone()) { var t0 = cur.t0; mountGame(cur.game, cur.level); cur.t0 = t0; sfx.tap(); } });
     $('#btnEnd').addEventListener('click', function () { if (cur) { cur.ctx.destroy(); cur = null; } endRun(); });
     renderMenu(); show('menu');
   }
   document.addEventListener('DOMContentLoaded', init);
+  RR.overlay = overlay; RR.closeOverlay = closeOverlay;
   RR._debug = { practice: function (id, l) { practice(id, l || 1); closeOverlay(); show('play'); mountGame(gameById(id), l || 1); startTick(); }, cur: function () { return cur; } };
 })();

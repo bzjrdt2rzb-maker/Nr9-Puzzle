@@ -47,7 +47,7 @@ Jedes gelöste Rätsel gibt Punkte plus Tempo-Bonus (bis zu drei Sterne). Wer fe
 
 Lernspiele zur Vorlesung *Einführung in die BWL* (DHBW Mannheim, WiSe 2026), aufgebaut aus der Vorlesungszusammenfassung. Jede Aufgabe wird zufällig neu erzeugt. Über **„Lösung zeigen“** gibt es in jedem Spiel die Lösung mit Rechenweg bzw. Begründung (zählt wie ein Fehler). Nach jeder Antwort – richtig oder falsch – erscheint eine **Erklärkarte**: bei Formeln mit Bedeutung jedes Bestandteils und einem Rechenbeispiel, bei Fachbegriffen, Definitionen und Aufzählungen mit Erklärung und Beispiel. Fehler kosten Punkte und landen mit einem Merksatz in der Liste **„Zum Wiederholen“** am Ende der Runde.
 
-Die Startseite hat drei Filter: **Spiele**, **BWL** und **Anderes** (Statistik, Einstellungen, Links). Im BWL-Bereich gibt es die Kategorien **Klausurtraining** und **Auswendiglernen** (mit eigener Auswendiglern-Runde). In allen Rechenaufgaben lässt sich ein **Taschenrechner** aufklappen (+ − × ÷, Klammern, Potenz, Wurzel, %), dessen Ergebnis sich direkt ins Antwortfeld übernehmen lässt.
+Die Startseite hat drei Filter: **Spiele**, **BWL** und **Anderes** (Statistik, Einstellungen, Links). Im BWL-Bereich gibt es vier Kategorien: **Klausurtraining**, **Auswendiglernen**, **Details** (über 300 Fragen und Wahr/Falsch-Aussagen zu allen Folien; Folien mit rotem „!“ und handschriftliche Dozenten-Notizen sind markiert und separat filterbar) und **Begriffe** (über 300 Fachbegriffe als Karteikarten, Begriff-Quiz und Paare sowie rund 90 Abkürzungen mit Langform). Ein **„?“-Knopf** an jeder Aufgabe und **„Erklär mir das“** in der Aktionsleiste öffnen eine ausführliche Erklärung ohne Vorwissen. Der Lernstand der Details- und Begriffe-Spiele wird lokal gespeichert; Unbekanntes und Falsches kommt zuerst dran. In allen Rechenaufgaben lässt sich ein **Taschenrechner** aufklappen (+ − × ÷, Klammern, Potenz, Wurzel, %), dessen Ergebnis sich direkt ins Antwortfeld übernehmen lässt.
 
 Modi: **Muss-können-Training** (nur Entscheidungsregeln & Bilanz), **Kurztraining** (5), **Klausur-Simulation** (10), **BWL endlos**. Die Klausurschwerpunkte laut Dozent (Entscheidungsregeln bei Ungewissheit, Bilanz aus Text) kommen in jeder Runde öfter dran; Regeln unter Risiko werden nicht abgefragt.
 
@@ -67,7 +67,7 @@ Modi: **Muss-können-Training** (nur Entscheidungsregeln & Bilanz), **Kurztraini
 | Lückentext | Auswendiglernen: fehlende Schlüsselwörter in Definitionen einsetzen, mit falschen Wörtern als Köder |
 | Aufzählungen merken | Auswendiglernen: alle Punkte einer Liste finden (SMART, Five Forces, 4 Ps, BSC, Business Model Canvas …) |
 
-Inhalte stehen in `bwl.js` (Spiele melden sich mit `set: 'bwl'` an, `weight` steuert die Häufigkeit).
+Inhalte stehen in `bwl.js` (Spiele melden sich mit `set: 'bwl'` an, `weight` steuert die Häufigkeit). Grundlagentexte für die „?“-Erklärungen stehen in `bwl-themen*.js`, die Detailfragen in `bwl-fragen.js`, Fachbegriffe und Abkürzungen in `bwl-begriffe.js`, die Details-/Begriffe-Spiele in `bwl-details.js`.
 
 ## Technik
 

@@ -248,6 +248,8 @@
     return el;
   }
   function nextBtn(last) { return '<div class="row"><button type="button" class="btn primary small" data-next>' + U.icon('i-next') + '<span>' + (last ? 'Fertig' : 'Weiter') + '</span></button></div>'; }
+  function qBtn() { return '<button type="button" class="qhelp" data-help aria-label="Ausführlich erklären" title="Ausführlich erklären">?</button>'; }
+  function helpOpen(o) { if (RR.help) RR.help.open(o); }
   function bsp(t) { return t ? '<p class="xi-bsp"><b>Beispiel:</b> ' + esc(t) + '</p>' : ''; }
 
   /* =====================================================================
@@ -706,22 +708,22 @@
      4. Rechtsform-Steckbriefe
      ===================================================================== */
   var RF = [
-    { n: 'Einzelunternehmen', kap: 'kein Mindestkapital', haft: 'Inhaber unbeschränkt mit Privatvermögen', leit: 'Inhaber selbst', bes: 'Zusatz „e. K.“ im Handelsregister' },
-    { n: 'GbR', kap: 'kein Mindestkapital', haft: 'alle Gesellschafter unbeschränkt', leit: 'alle Gesellschafter gemeinsam', bes: 'formfreier Vertrag, kein Gewerbebetrieb' },
-    { n: 'OHG', kap: 'kein Mindestkapital', haft: 'unmittelbar, unbeschränkt, solidarisch', leit: 'jeder Gesellschafter (Selbstorganschaft)', bes: 'betreibt ein Handelsgewerbe' },
-    { n: 'KG', kap: 'kein Mindestkapital', haft: 'Komplementär unbeschränkt, Kommanditist bis zur Einlage', leit: 'nur die Komplementäre', bes: 'Kommanditisten haben nur Kontrollrechte' },
-    { n: 'GmbH', kap: '25.000 €', haft: 'nur Gesellschaftsvermögen', leit: 'Geschäftsführer (Fremdorganschaft)', bes: 'Anteile nur per Notarvertrag übertragbar' },
-    { n: 'UG (haftungsbeschränkt)', kap: '1 €', haft: 'nur Gesellschaftsvermögen', leit: 'Geschäftsführer (wie GmbH)', bes: '25 % des Jahresüberschusses in die Rücklage' },
-    { n: 'AG', kap: '50.000 €', haft: 'nur Gesellschaftsvermögen', leit: 'Vorstand, überwacht vom Aufsichtsrat', bes: 'Hauptversammlung: eine Stimme je Aktie' },
-    { n: 'SE', kap: '120.000 €', haft: 'nur Gesellschaftsvermögen', leit: 'Vorstand + Aufsichtsrat oder Board of Directors', bes: 'Sitzverlegung in der EU ohne Auflösung' },
-    { n: 'eG', kap: 'kein festes Nennkapital', haft: 'Genossenschaftsvermögen (ggf. Nachschuss)', leit: 'Vorstand; jedes Mitglied eine Stimme', bes: 'mindestens 3 Mitglieder, fördert ihre Mitglieder' }
+    { n: 'Einzelunternehmen', lang: 'eingetragener Kaufmann / eingetragene Kauffrau (e. K.)', kap: 'kein Mindestkapital', haft: 'Inhaber unbeschränkt mit Privatvermögen', leit: 'Inhaber selbst', bes: 'hohe Unabhängigkeit, wenige Formvorschriften' },
+    { n: 'GbR', lang: 'Gesellschaft bürgerlichen Rechts', kap: 'kein Mindestkapital', haft: 'alle Gesellschafter unbeschränkt', leit: 'alle Gesellschafter gemeinsam', bes: 'formfreier Vertrag, kein Gewerbebetrieb' },
+    { n: 'OHG', lang: 'Offene Handelsgesellschaft', kap: 'kein Mindestkapital', haft: 'unmittelbar, unbeschränkt, solidarisch', leit: 'jeder Gesellschafter (Selbstorganschaft)', bes: 'betreibt ein Handelsgewerbe' },
+    { n: 'KG', lang: 'Kommanditgesellschaft', kap: 'kein Mindestkapital', haft: 'Komplementär unbeschränkt, Kommanditist bis zur Einlage', leit: 'nur die Komplementäre', bes: 'Kommanditisten haben nur Kontrollrechte' },
+    { n: 'GmbH', lang: 'Gesellschaft mit beschränkter Haftung', kap: '25.000 €', haft: 'nur Gesellschaftsvermögen', leit: 'Geschäftsführer (Fremdorganschaft)', bes: 'Anteile nur per Notarvertrag übertragbar' },
+    { n: 'UG (haftungsbeschränkt)', lang: 'Unternehmergesellschaft (haftungsbeschränkt)', kap: '1 €', haft: 'nur Gesellschaftsvermögen', leit: 'Geschäftsführer (wie GmbH)', bes: '25 % des Jahresüberschusses in die Rücklage' },
+    { n: 'AG', lang: 'Aktiengesellschaft', kap: '50.000 €', haft: 'nur Gesellschaftsvermögen', leit: 'Vorstand, überwacht vom Aufsichtsrat', bes: 'Hauptversammlung: eine Stimme je Aktie' },
+    { n: 'SE', lang: 'Societas Europaea (Europäische Aktiengesellschaft)', kap: '120.000 €', haft: 'nur Gesellschaftsvermögen', leit: 'Vorstand + Aufsichtsrat oder Board of Directors', bes: 'Sitzverlegung in der EU ohne Auflösung' },
+    { n: 'eG', lang: 'eingetragene Genossenschaft', kap: 'kein festes Nennkapital', haft: 'Genossenschaftsvermögen (ggf. Nachschuss)', leit: 'Vorstand; jedes Mitglied eine Stimme', bes: 'mindestens 3 Mitglieder, fördert ihre Mitglieder' }
   ];
-  var RF_COLS = [['kap', 'Mindestkapital'], ['haft', 'Haftung'], ['leit', 'Leitung'], ['bes', 'Besonderheit']];
+  var RF_COLS = [['lang', 'Ausgeschrieben'], ['kap', 'Mindestkapital'], ['haft', 'Haftung'], ['leit', 'Leitung'], ['bes', 'Besonderheit']];
   reg({
     id: 'rechtsform', name: 'Rechtsform-Steckbriefe', short: 'Kapital, Haftung, Leitung', c: ['#a5b4fc', '#6d43e0'], par: 90,
-    how: 'Fülle die Steckbriefe: Ziehe jedes Merkmal in die passende Zeile und Spalte (oder Merkmal antippen, dann Feld antippen).',
+    how: 'Fülle die Steckbriefe: Wofür steht die Abkürzung ausgeschrieben, und welche Merkmale passen? Ziehe jedes Kärtchen in die passende Zeile und Spalte (oder antippen, dann Feld antippen).',
     make: function (b, x) {
-      var L = x.level, nF = [3, 4, 5][L - 1], cols = RF_COLS.slice(0, [2, 3, 4][L - 1]);
+      var L = x.level, nF = [3, 4, 5][L - 1], cols = RF_COLS.slice(0, [3, 4, 5][L - 1]);
       var forms = L === 1 ? U.shuffle([RF[0], RF[4], RF[6], RF[5], RF[7]]).slice(0, 3) : U.shuffle(RF.slice()).slice(0, nF);
       var tiles = [];
       forms.forEach(function (f, fi) { cols.forEach(function (c) { tiles.push({ t: f[c[0]], fi: fi, c: c[0] }); }); });
@@ -736,7 +738,7 @@
       x.solution(function () {
         return tbl(['Rechtsform'].concat(cols.map(function (c) { return c[1]; })), forms.map(function (f) {
           return ['<b>' + esc(f.n) + '</b>'].concat(cols.map(function (c) { return esc(f[c[0]]); }));
-        })) + '<ul class="sol-l">' + forms.map(function (f) { return '<li><b>' + esc(f.n) + '</b>: ' + esc(RF_X[f.n]) + '</li>'; }).join('') + '</ul>' + merke('Personengesellschaften (GbR, OHG, KG): kein Mindestkapital, persönliche Haftung, Selbstorganschaft. Kapitalgesellschaften (GmbH 25.000 €, UG 1 €, AG 50.000 €, SE 120.000 €): Haftung nur mit dem Gesellschaftsvermögen, Fremdorganschaft.');
+        })) + '<ul class="sol-l">' + forms.map(function (f) { return '<li><b>' + esc(f.n) + '</b> (' + esc(f.lang) + '): ' + esc(RF_X[f.n]) + '</li>'; }).join('') + '</ul>' + merke('Personengesellschaften (GbR, OHG, KG): kein Mindestkapital, persönliche Haftung, Selbstorganschaft. Kapitalgesellschaften (GmbH 25.000 €, UG 1 €, AG 50.000 €, SE 120.000 €): Haftung nur mit dem Gesellschaftsvermögen, Fremdorganschaft.');
       });
       dnd(b, x, function (chip, z) {
         if (z.classList.contains('filled')) return;
@@ -745,11 +747,11 @@
         if (f[c] === chip.dataset.t) {
           z.textContent = chip.dataset.t; z.classList.add('filled'); z.removeAttribute('tabindex'); chip.remove(); left--; x.sfx.ok();
           x.status(f.n + ' · ' + colName + ': ' + f[c], 'ok');
-          info(b, '<p class="xi-t"><b>' + esc(f.n) + '</b> · ' + esc(colName) + ': ' + esc(f[c]) + '</p><p>' + esc(RF_X[f.n]) + '</p>', 'ok', '.tray');
+          info(b, '<p class="xi-t"><b>' + esc(f.n) + '</b> = ' + esc(f.lang) + '</p><p>' + esc(colName) + ': ' + esc(f[c]) + '</p><p>' + esc(RF_X[f.n]) + '</p>', 'ok', '.tray');
           if (!left) x.win('Alle Steckbriefe komplett!');
         } else {
           wrong(x, chip, f.n + ' – ' + colName + ': ' + f[c] + '.', chip.dataset.t + ' passt nicht zu „' + f.n + ' · ' + colName + '“.');
-          info(b, '<p class="xi-t">„' + esc(chip.dataset.t) + '“ passt nicht zu <b>' + esc(f.n) + '</b> · ' + esc(colName) + '.</p><p><b>' + esc(f.n) + ':</b> ' + esc(RF_X[f.n]) + '</p>', 'bad', '.tray');
+          info(b, '<p class="xi-t">„' + esc(chip.dataset.t) + '“ passt nicht zu <b>' + esc(f.n) + '</b> · ' + esc(colName) + '.</p><p><b>' + esc(f.n) + '</b> = ' + esc(f.lang) + '. ' + esc(RF_X[f.n]) + '</p>', 'bad', '.tray');
         }
       });
       x.status(left + ' Merkmale zu verteilen.');
@@ -1192,7 +1194,7 @@
         F = list[k]; built = [];
         var toks = F.r[0].concat(F.d.slice(0, L === 1 ? 1 : L === 2 ? 2 : 3));
         b.innerHTML = '<div class="bw bw-form"><div class="dots">' + U.seq(n).map(function (i) { return '<i class="' + (i < k ? 'ok' : i === k ? 'now' : '') + '"></i>'; }).join('') + '</div>' +
-          '<span class="eyebrow">' + esc(F.n) + '</span><div class="fline"><span class="flhs">' + esc(F.l) + ' =</span><div class="fslot" aria-label="Deine Formel"></div></div>' +
+          '<div class="ftitle"><span class="eyebrow">' + esc(F.n) + '</span>' + qBtn() + '</div>' + (FX[FX_OF[F.n] || F.n] ? '<p class="fwas"><b>Was ist das?</b> ' + esc(FX[FX_OF[F.n] || F.n].was) + '</p>' : '') + '<div class="fline"><span class="flhs">' + esc(F.l) + ' =</span><div class="fslot" aria-label="Deine Formel"></div></div>' +
           '<div class="tray">' + U.shuffle(toks).map(function (t, i) { return '<button type="button" class="chip tok" data-i="' + i + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
           '<div class="row"><button type="button" class="btn ghost small" data-clear>' + U.icon('i-del') + '<span>Leeren</span></button><button type="button" class="btn primary small" data-ok>' + U.icon('i-check') + '<span>Prüfen</span></button></div></div>';
         x.status('Formel ' + (k + 1) + ' von ' + n);
@@ -1207,6 +1209,12 @@
         $('.fslot', b).innerHTML = built.map(function (el, i) { return '<button type="button" class="chip tok in" data-b="' + i + '">' + esc(el.textContent) + '</button>'; }).join('');
       }
       b.addEventListener('click', function (e) {
+        if (e.target.closest('[data-help]')) {
+          var solved = !!$('.fslot.good', b);
+          helpOpen({ title: F.n, text: F.n, topics: RR._det ? RR._det.topicsFor(F.n + ' ' + F.n + ' ' + (FX[FX_OF[F.n] || F.n] || { was: '' }).was, 3) : [],
+            head: '<div class="hlp-q">' + fxHtml(F.n, { noFormula: !solved }) + (solved ? '' : '<p class="hlp-hint">Die fertige Formel siehst du, sobald du sie gebaut hast – oder über „Lösung zeigen“. Oben steht, was jeder Baustein bedeutet.</p>') + '</div>' });
+          return;
+        }
         if (x.isDone()) return;
         if (e.target.closest('[data-next]')) { if (k === n) x.win('Alle Formeln sitzen!'); else show(); return; }
         if ($('.fslot.good', b)) return;
@@ -1304,34 +1312,43 @@
       b.innerHTML = '<div class="bw bw-fact"><div class="fstack"><div class="fcard" tabindex="-1"></div></div>' +
         '<div class="fbtns"><button type="button" class="btn fno" data-a="0">' + U.icon('i-x') + '<span>Falsch</span></button><button type="button" class="btn fyes" data-a="1">' + U.icon('i-check') + '<span>Stimmt</span></button></div>' +
         '<div class="fexp" aria-live="polite"></div></div>';
-      var card = $('.fcard', b), exp = $('.fexp', b);
+      var card = $('.fcard', b), exp = $('.fexp', b), lastF = null;
       x.solution(function () {
         var f = stack[0];
         return '<p class="sol-q">„' + esc(f[1]) + '“</p><p class="sol-res">Die Aussage ist <b class="' + (f[0] ? 'win' : 'lose') + '">' + (f[0] ? 'richtig' : 'falsch') + '</b>.</p><p>' + esc(f[2]) + '</p>';
       });
       function paint() {
         var f = stack[0]; card.className = 'fcard'; card.style.transform = '';
-        card.innerHTML = '<span class="eyebrow">' + (right + 1 > n ? n : right + 1) + ' von ' + n + (stack.length > n - right ? ' · Wiederholung' : '') + '</span><p>' + esc(f[1]) + '</p>';
+        card.innerHTML = '<span class="eyebrow">' + (right + 1 > n ? n : right + 1) + ' von ' + n + (stack.length > n - right ? ' · Wiederholung' : '') + '</span>' + qBtn() + '<p>' + esc(f[1]) + '</p>';
         x.status(right + ' von ' + n + ' richtig');
       }
       function answer(a) {
         if (busy || x.isDone()) return;
-        var f = stack.shift(); busy = true;
+        var f = stack.shift(); busy = true; lastF = f;
         if (a === f[0]) {
           right++; x.sfx.ok(); card.classList.add(a ? 'go-r' : 'go-l');
-          exp.innerHTML = '<b class="okc">Richtig.</b> ' + esc(f[2]);
+          exp.innerHTML = '<b class="okc">Richtig.</b> ' + esc(f[2]) + ' <button type="button" class="linkq" data-help-last>? ausführlich</button>';
           x.timeout(function () { busy = false; if (right === n) x.win('Alle Aussagen geknackt!'); else paint(); }, 700);
         } else {
           stack.push(f); x.miss(f[2]);
           x.sfx.err(); x.shake(card);
-          exp.innerHTML = '<b class="badc">' + (f[0] ? 'Stimmt doch!' : 'Stimmt nicht!') + '</b> ' + esc(f[2]) + ' <i>Die Karte kommt noch einmal.</i>';
+          exp.innerHTML = '<b class="badc">' + (f[0] ? 'Stimmt doch!' : 'Stimmt nicht!') + '</b> ' + esc(f[2]) + ' <i>Die Karte kommt noch einmal.</i> <button type="button" class="linkq" data-help-last>? ausführlich</button>';
           x.timeout(function () { busy = false; paint(); }, 1600);
         }
       }
-      b.addEventListener('click', function (e) { var bt = e.target.closest('[data-a]'); if (bt) answer(+bt.dataset.a); });
-      x.on(document, 'keydown', function (e) { if (e.key === 'ArrowLeft') answer(0); if (e.key === 'ArrowRight') answer(1); });
+      b.addEventListener('click', function (e) {
+        var h = e.target.closest('[data-help], [data-help-last]');
+        if (h) {
+          var f = h.hasAttribute('data-help-last') && lastF ? lastF : stack[0], done = f === lastF;
+          helpOpen({ title: 'Worum geht es hier?', text: f[1] + ' ' + f[2],
+            head: '<div class="hlp-q"><p class="eyebrow">Aussage</p><p><b>' + esc(f[1]) + '</b></p>' + (done ? '<p class="hlp-a">Die Aussage ist ' + (f[0] ? 'richtig' : 'falsch') + '.</p><p>' + esc(f[2]) + '</p>' : '<p class="hlp-hint">Die Auflösung siehst du, sobald du geantwortet hast. Unten steht alles, was du dafür wissen musst.</p>') + '</div>' });
+          return;
+        }
+        var bt = e.target.closest('[data-a]'); if (bt) answer(+bt.dataset.a);
+      });
+      x.on(document, 'keydown', function (e) { if (document.querySelector('#overlay:not([hidden])')) return; if (e.key === 'ArrowLeft') answer(0); if (e.key === 'ArrowRight') answer(1); });
       var sx = null;
-      card.addEventListener('pointerdown', function (e) { sx = e.clientX; card.setPointerCapture && card.setPointerCapture(e.pointerId); });
+      card.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) return; sx = e.clientX; card.setPointerCapture && card.setPointerCapture(e.pointerId); });
       card.addEventListener('pointermove', function (e) { if (sx == null || busy) return; var d = e.clientX - sx; card.style.transform = 'translateX(' + d + 'px) rotate(' + d / 20 + 'deg)'; });
       card.addEventListener('pointerup', function (e) { if (sx == null) return; var d = e.clientX - sx; sx = null; card.style.transform = ''; if (Math.abs(d) > 70) answer(d > 0 ? 1 : 0); });
       card.addEventListener('pointercancel', function () { sx = null; card.style.transform = ''; });
@@ -1531,6 +1548,36 @@
     { q: 'Wirtschaftsordnungen', i: ['kapitalistische Marktwirtschaft', 'sozialistische Planwirtschaft', 'soziale Marktwirtschaft'], d: ['Tauschwirtschaft', 'Kreislaufwirtschaft'] },
     { q: 'Teilpläne der Personalplanung', i: ['Personalbedarfsplanung', 'Personalbeschaffungsplanung', 'Personalabbauplanung', 'Personaleinsatzplanung', 'Personalentwicklungsplanung'], d: ['Personalkostenplanung', 'Personalmarketingplanung'] }
   ];
+  /* Was ist der Oberbegriff überhaupt? Ein Satz ohne Vorwissen, steht in der Aufgabe über den Lücken */
+  var LIST_W = {
+    'SMART-Ziele': 'eine Checkliste, mit der man prüft, ob ein Unternehmensziel gut formuliert ist – jeder Buchstabe steht für eine Anforderung.',
+    'Porters Five Forces': 'ein Modell von Michael Porter, das zeigt, wie attraktiv eine Branche ist – fünf Kräfte bestimmen, wie viel Gewinn dort möglich ist.',
+    'Die 4 Ps (Marketing-Mix im Business Plan)': 'die vier Stellschrauben, mit denen ein Unternehmen sein Angebot am Markt gestaltet; im Business Plan beschreibt man sie im Baustein Marketing & Vertrieb.',
+    'Ziele von Wissenschaften (Pyramide)': 'die Stufen dessen, was eine Wissenschaft erreichen will – vom bloßen Beschreiben bis zum konkreten Ratgeben.',
+    'Ebenen der Unternehmensführung': 'die drei Stockwerke der Führung, vom grundsätzlichen „Wer sind wir?“ bis zum Tagesgeschäft.',
+    'Informationsstände beim Entscheiden': 'wie viel ein Entscheider über die Zukunft weiß – davon hängt ab, welche Entscheidungsregeln man nutzen kann.',
+    'Entscheidungsregeln bei Ungewissheit': 'Rechenregeln, mit denen man eine Alternative wählt, wenn man nicht einmal die Wahrscheinlichkeiten der möglichen Zukünfte kennt (laut Dozent „muss können!!“).',
+    'Funktionen der Kontrolle': 'die Gründe, warum ein Unternehmen überhaupt kontrolliert, also Soll und Ist vergleicht.',
+    'Funktionen der Budgetierung': 'wozu Budgets gut sind – ein Budget ist ein vorgegebener Geldbetrag, den ein Verantwortlicher einhalten muss.',
+    'Merkmale guter Mitarbeiterführung': 'woran man erkennt, dass Vorgesetzte ihre Mitarbeiter gut führen, also fördern und fordern.',
+    'Werkzeuge des Prinzipals (Principal-Agent)': 'die Mittel, mit denen ein Auftraggeber (z. B. Aktionäre) verhindert, dass ein Auftragnehmer (z. B. Vorstand) nur eigene Interessen verfolgt.',
+    'Theorien der Neuen Institutionenökonomie': 'drei Theorien, die erklären, wie Verträge, Rechte und Regeln (Institutionen) wirtschaftliches Handeln beeinflussen.',
+    'Merkmale eines Startups': 'woran man ein Startup erkennt – eine junge Firma, die noch ein funktionierendes Geschäftsmodell sucht.',
+    'Funktionen des Controllings': 'die Aufgaben des Controllings, das Planung, Kontrolle, Organisation, Personalführung und Information koordiniert.',
+    'Formen der Personalentwicklung': 'Wege, wie ein Unternehmen das Wissen und Können seiner Mitarbeiter (Humankapital) aufbaut.',
+    'Innovationsarten': 'die Bereiche, in denen ein Unternehmen etwas Neues einführen kann (Innovation = Erfindung + Verwertung).',
+    'Perspektiven der Balanced Scorecard': 'die Balanced Scorecard (BSC) ist ein Kennzahlensystem im Controlling, das nicht nur auf Geld schaut, sondern das Unternehmen aus vier Blickwinkeln (Perspektiven) misst, damit kurz- und langfristige Ziele im Gleichgewicht („balanced“) bleiben.',
+    'Kriterien der Kosten- und Leistungsrechnung': 'die drei Fragen, mit denen die Kosten- und Leistungsrechnung jede Kostenposition einordnet: welche, wo, wofür.',
+    'Merkmale „neutral“ bei Aufwand und Ertrag': 'neutral heißt: gehört nicht zum normalen Kerngeschäft – diese drei Gründe machen einen Aufwand oder Ertrag neutral.',
+    'Phasen eines Unternehmens': 'der Lebenslauf eines Unternehmens von der Gründung bis zur Auflösung (genetische Gliederung der BWL).',
+    'Produktionsfaktoren im Güterkreislauf': 'alles, was ein Betrieb kombiniert, um etwas herzustellen.',
+    'Der Betrieb als System ist …': 'Eigenschaften, mit denen man einen Betrieb beschreibt, wenn man ihn als System betrachtet (Elemente, die zusammenwirken).',
+    'Felder des Business Model Canvas': 'das Business Model Canvas ist ein einseitiges Raster mit 9 Feldern, mit dem man ein Geschäftsmodell beschreibt – also wie ein Unternehmen Geld verdient.',
+    'Grenzen von KI': 'die Schwächen und Risiken, die Künstliche Intelligenz trotz ihrer Stärken hat.',
+    'Teilaufgaben im Führungskreislauf': 'die Schritte, die Führung immer wieder im Kreis durchläuft.',
+    'Wirtschaftsordnungen': 'die Grundformen, wie ein Staat seine Wirtschaft organisiert.',
+    'Teilpläne der Personalplanung': 'Personalplanung passt die Zahl und Qualifikation der Mitarbeiter an den Bedarf an – sie besteht aus fünf Teilplänen.'
+  };
   reg({
     id: 'liste', cat: 'memo', name: 'Aufzählungen merken', short: 'Alle Punkte einer Liste', c: ['#f0abfc', '#9333ea'], par: 60,
     how: function (l) { return 'Wie viele Punkte hat die Liste? Tippe alle richtigen an – Vorsicht, es sind falsche dabei.' + (l === 1 ? ' Die Anfangsbuchstaben helfen dir.' : ''); },
@@ -1543,12 +1590,18 @@
         var chips = S.i.concat(U.shuffle(S.d.slice()).slice(0, [2, 3, 3][L - 1]));
         var slots = U.shuffle(S.i.slice());
         b.innerHTML = '<div class="bw bw-list"><div class="dots">' + U.seq(n).map(function (i) { return '<i class="' + (i < k ? 'ok' : i === k ? 'now' : '') + '"></i>'; }).join('') + '</div>' +
-          '<div class="def-term"><span class="eyebrow">Nenne alle ' + S.i.length + '</span><b>' + esc(S.q) + '</b></div>' +
+          '<div class="def-term"><span class="eyebrow">Nenne alle ' + S.i.length + qBtn() + '</span><b>' + esc(S.q) + '</b>' + (LIST_W[S.q] ? '<span class="lwas"><b>Was ist das?</b> ' + esc(LIST_W[S.q]) + '</span>' : '') + '</div>' +
           '<ol class="lslots">' + slots.map(function (t) { return '<li data-t="' + esc(t) + '"><span class="num">' + (L === 1 ? esc(t.charAt(0)) + '…' : '?') + '</span></li>'; }).join('') + '</ol>' +
           '<div class="tray">' + U.shuffle(chips).map(function (t) { return '<button type="button" class="chip" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div></div>';
         x.status('Liste ' + (k + 1) + ' von ' + n + ' · noch ' + left);
       }
       b.addEventListener('click', function (e) {
+        if (e.target.closest('[data-help]')) {
+          var LX0 = LIST_X[S.q] || { x: {} }, all = !left || $$('.lslots li.ok', b).length === S.i.length;
+          helpOpen({ title: S.q, text: S.q + ' ' + S.q + ' ' + S.i.join(' '),
+            head: '<div class="hlp-q"><p><b>' + esc(S.q) + '</b>' + (LIST_W[S.q] ? ': ' + esc(LIST_W[S.q]) : '') + '</p>' + (all ? '<ul>' + S.i.map(function (q) { return '<li><b>' + esc(q) + '</b>' + (LX0.x[q] ? ': ' + esc(LX0.x[q]) : '') + '</li>'; }).join('') + '</ul>' + bsp(LX0.b) : '<p class="hlp-hint">Gesucht sind ' + S.i.length + ' Punkte. Die Grundlagen unten erklären das Thema mit allen Punkten.</p>') + '</div>' });
+          return;
+        }
         if (x.isDone()) return;
         if (e.target.closest('[data-next]')) { if (k === n) x.win('Alle Listen vollständig!'); else show(); return; }
         var c = e.target.closest('.chip'); if (!c || c.disabled || !left) return;
@@ -1732,5 +1785,5 @@
     X: 'Nicht in die Bilanz: Stromgrößen der GuV (Umsatz, Löhne, Abschreibungen) und alles, was dem Unternehmen am Stichtag nicht gehört.'
   };
 
-  RR._bwl = { FORMS: FORMS, RULES: RULES, DEFS: DEFS, LISTS: LISTS, FX: FX, FX_OF: FX_OF, TERM_BSP: TERM_BSP, DEF_BSP: DEF_BSP, LIST_X: LIST_X, SEQ_X: SEQ_X, RF_X: RF_X, TERMS: TERMS, SEQS: SEQS, RF: RF, TASKS: TASKS };
+  RR._bwl = { info: info, nextBtn: nextBtn, wrong: wrong, bsp: bsp, fxHtml: fxHtml, FACTS: FACTS, LIST_W: LIST_W, FORMS: FORMS, RULES: RULES, DEFS: DEFS, LISTS: LISTS, FX: FX, FX_OF: FX_OF, TERM_BSP: TERM_BSP, DEF_BSP: DEF_BSP, LIST_X: LIST_X, SEQ_X: SEQ_X, RF_X: RF_X, TERMS: TERMS, SEQS: SEQS, RF: RF, TASKS: TASKS };
 })();
