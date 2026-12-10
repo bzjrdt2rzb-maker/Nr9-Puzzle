@@ -1417,11 +1417,32 @@
   /* 11. Definitions-Puzzle */
   reg({
     id: 'defpuzzle', cat: 'memo', name: 'Definitions-Puzzle', short: 'Definition zusammensetzen', c: ['#fde68a', '#d97706'], par: 70,
-    how: 'Setze die Definition aus den Puzzleteilen zusammen: Tippe die Teile in der richtigen Reihenfolge an. Ein Tipp auf ein gelegtes Teil nimmt es wieder heraus.',
+    how: 'Neue Definitionen siehst du zuerst in Ruhe mit Erklärung und Beispiel. Danach wird sie zerschnitten: Tippe die Teile in der richtigen Reihenfolge an. Ein Tipp auf ein gelegtes Teil nimmt es wieder heraus.',
     make: function (b, x) {
-      var L = x.level, n = [2, 2, 3][L - 1], list = U.shuffle(DEFS.slice()).slice(0, n), k = 0, D, parts, built;
+      var L = x.level, n = [2, 2, 3][L - 1], k = 0, D, parts, built, learning = false;
+      // Unbekannte Definitionen zuerst, damit man Neues kennenlernt
+      var DS = 'rr-defseen-v1', dseen = {};
+      try { dseen = JSON.parse(localStorage.getItem(DS)) || {}; } catch (e) { dseen = {}; }
+      var list = U.shuffle(DEFS.slice()).sort(function (a, c) { return (dseen[a[0]] || 0) - (dseen[c[0]] || 0); }).slice(0, n);
       function show() {
-        D = list[k]; built = [];
+        D = list[k];
+        // Erstkontakt (oder Stufe 1): erst ansehen und verstehen, dann puzzeln
+        if (L === 1 || !dseen[D[0]]) { learn(); return; }
+        build();
+      }
+      function learn() {
+        learning = true;
+        b.innerHTML = '<div class="bw bw-def"><div class="dots">' + U.seq(n).map(function (i) { return '<i class="' + (i < k ? 'ok' : i === k ? 'now' : '') + '"></i>'; }).join('') + '</div>' +
+          '<div class="def-term"><span class="eyebrow">Neu · erst ansehen</span><b>' + esc(D[0]) + '</b></div>' +
+          '<div class="def-learn"><p class="def-full">' + defHtml(D[1]) + '</p>' + bsp(DEF_BSP[D[0]]) +
+          '<p class="xi-sm">Lies die Definition zweimal. Die <b>fett</b> gedruckten Schlüsselwörter musst du gleich in der richtigen Reihenfolge wiederfinden.</p></div>' +
+          '<div class="row"><button type="button" class="btn primary" data-go>' + U.icon('i-shuffle') + '<span>Zerschneiden und zusammensetzen</span></button></div></div>';
+        x.status('Definition ' + (k + 1) + ' von ' + n + ': erst ansehen');
+        var go = $('[data-go]', b); if (go) go.focus({ preventScroll: true });
+      }
+      function build() {
+        learning = false; built = [];
+        dseen[D[0]] = (dseen[D[0]] || 0) + 1; try { localStorage.setItem(DS, JSON.stringify(dseen)); } catch (e) { /* privat */ }
         var plain = defPlain(D[1]), words = plain.split(' ').length;
         parts = chunks(plain, Math.min(words, [4, 6, 9][L - 1]));
         b.innerHTML = '<div class="bw bw-def"><div class="dots">' + U.seq(n).map(function (i) { return '<i class="' + (i < k ? 'ok' : i === k ? 'now' : '') + '"></i>'; }).join('') + '</div>' +
@@ -1448,6 +1469,8 @@
       }
       b.addEventListener('click', function (e) {
         if (x.isDone()) return;
+        if (e.target.closest('[data-go]')) { build(); return; }
+        if (learning) return;
         if (e.target.closest('[data-next]')) { if (k === n) x.win('Alle Definitionen zusammengesetzt!'); else show(); return; }
         if ($('.def-slot.good', b)) return;
         var t = e.target.closest('.chip.piece'); if (!t) return;
@@ -1789,5 +1812,5 @@
     X: 'Nicht in die Bilanz: Stromgrößen der GuV (Umsatz, Löhne, Abschreibungen) und alles, was dem Unternehmen am Stichtag nicht gehört.'
   };
 
-  RR._bwl = { info: info, nextBtn: nextBtn, wrong: wrong, bsp: bsp, fxHtml: fxHtml, FACTS: FACTS, LIST_W: LIST_W, FORMS: FORMS, RULES: RULES, DEFS: DEFS, LISTS: LISTS, FX: FX, FX_OF: FX_OF, TERM_BSP: TERM_BSP, DEF_BSP: DEF_BSP, LIST_X: LIST_X, SEQ_X: SEQ_X, RF_X: RF_X, TERMS: TERMS, SEQS: SEQS, RF: RF, TASKS: TASKS };
+  RR._bwl = { reg: reg, dnd: dnd, zoneAttrs: zoneAttrs, qBtn: qBtn, info: info, nextBtn: nextBtn, wrong: wrong, bsp: bsp, fxHtml: fxHtml, FACTS: FACTS, LIST_W: LIST_W, FORMS: FORMS, RULES: RULES, DEFS: DEFS, LISTS: LISTS, FX: FX, FX_OF: FX_OF, TERM_BSP: TERM_BSP, DEF_BSP: DEF_BSP, LIST_X: LIST_X, SEQ_X: SEQ_X, RF_X: RF_X, TERMS: TERMS, SEQS: SEQS, RF: RF, TASKS: TASKS };
 })();

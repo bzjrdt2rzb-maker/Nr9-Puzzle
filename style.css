@@ -1028,3 +1028,40 @@ tr.droprow td.mxv { vertical-align: middle; }
   .actionbar .btn { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; min-height: 54px; padding: 6px 4px; font-size: 0.74rem; line-height: 1.15; text-align: center; white-space: normal; }
   .actionbar .btn .i { width: 20px; height: 20px; }
 }
+
+/* Schaubild-Puzzle */
+.bw-sb .def-term { position: relative; }
+.bw-sb .def-term .qhelp { position: absolute; right: 0; top: 0; }
+.sb-was { padding: 10px 12px; border-radius: 12px; background: rgb(255 255 255 / 0.05); border: 1px solid var(--edge); font-size: 0.88rem; line-height: 1.45; color: var(--muted); }
+.sb-was b { color: var(--accent-1); }
+.sb-grid { display: grid; gap: 6px; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); margin: 4px 0; }
+.sb-calc { grid-template-columns: 2.2em minmax(0, 1fr) 5em; }
+.sb-it { display: flex; align-items: center; justify-content: center; min-height: 54px; padding: 8px 6px; border-radius: 12px; text-align: center;
+  font-size: 0.84rem; font-weight: 800; line-height: 1.2; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere;
+  background: linear-gradient(180deg, rgb(167 139 250 / 0.22), rgb(124 58 237 / 0.14)); border: 1px solid rgb(167 139 250 / 0.45); color: var(--text); }
+.sb-core { background: linear-gradient(180deg, rgb(255 209 102 / 0.28), rgb(245 158 11 / 0.16)); border-color: rgb(255 209 102 / 0.6); }
+.sb-head { background: rgb(255 255 255 / 0.05); border-color: var(--edge); color: var(--muted); font-size: 0.76rem; }
+.sb-blank, .sb-op { background: none; border: 0; }
+.sb-op { font-size: 1.3rem; color: var(--accent-1); }
+.sb-arrow { background: none; border: 0; min-height: 28px; font-size: 1.3rem; color: var(--accent-1); }
+.sb-num { background: rgb(255 255 255 / 0.04); border-color: var(--edge); color: var(--muted); font-weight: 700; font-size: 0.78rem; }
+.sb-w1 { width: 46%; justify-self: center; } .sb-w2 { width: 72%; justify-self: center; } .sb-w3 { width: 100%; }
+.sb-learn [data-i] { cursor: pointer; transition: transform var(--t-fast), box-shadow var(--t-fast); }
+.sb-learn [data-i]:hover { transform: translateY(-1px); }
+.sb-learn .on { box-shadow: 0 0 0 3px var(--accent-1); }
+.sb-learn .sb-will { outline: 2px dashed rgb(255 255 255 / 0.35); outline-offset: 2px; }
+.sb-exp { min-height: 72px; padding: 10px 12px; border-radius: 12px; background: rgb(255 255 255 / 0.04); border: 1px solid var(--edge); font-size: 0.9rem; }
+.sb-exp p { margin: 0 0 4px; }
+.sb-slot { background: var(--glass); border: 1.5px dashed var(--edge-hi); color: var(--faint); font-weight: 600; cursor: pointer; }
+.sb-slot .sb-h { font-size: 0.72rem; font-style: italic; }
+.sb-slot.filled { border-style: solid; border-color: rgb(94 230 168 / 0.6); background: rgb(94 230 168 / 0.14); color: #d8fff0; font-weight: 800; cursor: default; }
+.picking .sb-slot:not(.filled) { border-color: var(--accent-1); }
+.sb-wide .sb-it { font-size: 0.76rem; padding: 6px 4px; }
+.def-learn { padding: 12px 14px; border-radius: 14px; background: rgb(255 255 255 / 0.05); border: 1px solid var(--edge); }
+.def-full { margin: 0 0 8px; font-size: 1.05rem; line-height: 1.5; }
+.def-full b { color: var(--accent-1); }
+@media (max-width: 560px) {
+  .sb-it { font-size: 0.74rem; min-height: 48px; padding: 6px 4px; }
+  .sb-wide .sb-it { font-size: 0.64rem; }
+  .sb-head { font-size: 0.68rem; }
+}
