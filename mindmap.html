@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BWL-Mindmap</title>
+<meta name="claude:search" content="Interaktive Mindmap zur Vorlesung Einführung in die BWL mit dem gesamten Folieninhalt in vier Teilen plus Formelsammlung. Äste lassen sich auf- und zuklappen, durchsuchen und auf wichtige Folien und Dozentenhinweise filtern; jeder Punkt öffnet die vollständige Folie mit Erklärung ohne Vorwissen. Dunkelblaue Karte mit farbigen Ästen, ähnlich einer Lern-Mindmap oder Concept-Map für die Klausurvorbereitung.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhiger Lernbegleiter, klar und genau – jede Folie zählt.
+   IDEA: eine Wetterkarte des Stoffs – navy Grund, jeder Teil ein eigener Farbstrom.
+   PICTURE: die Mindmap selbst, füllt den Bildschirm, Äste wachsen nach rechts.
+   COLOUR and TYPE: Navy #0b1433, Teile in Blau→Türkis→Grün→Gelb→Orange, Rot nur für Klausur/„!“; Red Hat Display + Red Hat Text.
+   LAYOUT: schmale Werkzeugleiste oben, Karte darunter, Detailblatt rechts (Handy: von unten). */
+:root{color-scheme:dark;--bg:#0b1433;--bg2:#111c44;--card:#16224f;--card2:#1c2a5e;--ink:#eef1fb;--mute:#aab3d6;--line:#2b3a73;--red:#e8452c;--yel:#f7e463;--c:#8a96d8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+h1,h2,h3,h4{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.1}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+header{padding:10px max(2vw,12px) 8px;background:var(--bg);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;position:relative;z-index:5}
+header h1{font-size:22px;font-weight:800;white-space:nowrap}
+header h1 .back{color:var(--mute);text-decoration:none;margin-right:8px;font-weight:700}header h1 small{font:500 13px "Red Hat Text",sans-serif;color:var(--mute);margin-left:8px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 auto;justify-content:flex-end}
+.btn{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn{text-decoration:none;color:inherit}.btn:hover{background:var(--card2)}
+.btn[aria-pressed=true]{background:var(--yel);color:#0b1433;border-color:var(--yel);font-weight:700}
+.btn.sq{width:40px;padding:0;justify-content:center;font-size:18px}
+.search{position:relative;flex:1 1 220px;max-width:340px}
+.search input{width:100%;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);padding:0 12px;font-size:16px}
+.search input::placeholder{color:var(--mute)}
+#hits{position:absolute;top:44px;left:0;right:0;background:var(--bg2);border:1px solid var(--line);border-radius:10px;max-height:60vh;overflow:auto;display:none;box-shadow:0 12px 30px #0008;z-index:20}
+#hits button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 12px;font-size:14px}
+#hits button:hover,#hits button.on{background:var(--card2)}
+#hits small{display:block;color:var(--mute);font-size:12px}
+.legend{width:100%;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
+.legend b{color:var(--ink);font-weight:500}
+.hint-mob{display:none}@media(max-width:820px){.hint-mob{display:inline}}
+.bd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;font:800 12px/1 "Red Hat Display",sans-serif;vertical-align:1px}
+.b1{background:var(--red);color:#fff}.b2{background:var(--yel);color:#0b1433}.b3{background:#2f3f80;color:#dfe5ff}
+main{flex:1;display:flex;min-height:0;position:relative}
+#map{flex:1;overflow:auto;position:relative;-webkit-overflow-scrolling:touch;background:radial-gradient(1200px 700px at 0% 40%,#142257 0%,transparent 70%),var(--bg)}
+#zoomer{padding:28px 40px 120px 20px;width:max-content;min-height:100%;display:flex;align-items:center}
+/* Baum */
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree ul{display:flex;flex-direction:column;justify-content:center;padding-left:26px;position:relative}
+.tree ul::before{content:"";position:absolute;left:0;top:50%;width:26px;border-top:2px solid var(--c)}
+.tree li{display:flex;align-items:center;position:relative;padding:4px 0 4px 18px}
+.tree ul>li::before{content:"";position:absolute;left:0;top:50%;width:18px;border-top:2px solid var(--c)}
+.tree ul>li::after{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid var(--c)}
+.tree ul>li:first-child::after{top:50%;border-top-left-radius:10px}
+.tree ul>li:last-child::after{bottom:50%}
+.tree ul>li:only-child::after{display:none}
+.tree>li{padding-left:0}
+.node{display:flex;align-items:stretch;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;max-width:330px;box-shadow:0 2px 0 #050a22;transition:background .15s}
+.node:hover{background:var(--card2)}
+.node .body{all:unset;cursor:pointer;padding:8px 10px;display:block;flex:1}
+.node .body:focus-visible{outline:3px solid var(--yel);outline-offset:-3px;border-radius:8px}
+.lbl{font:700 15px/1.25 "Red Hat Display",sans-serif;display:block}
+.snip{display:block;font-size:13px;line-height:1.4;color:var(--mute);margin-top:3px}
+.snip b{color:var(--ink);font-weight:500}
+.marks{float:right;margin:0 0 2px 6px;display:flex;gap:3px}
+.tog{all:unset;cursor:pointer;width:38px;display:grid;place-items:center;border-left:1px solid var(--line);color:var(--c);font:800 13px "Red Hat Display",sans-serif;border-radius:0 11px 11px 0}
+.tog:hover{background:#ffffff10}
+.tog:focus-visible{outline:3px solid var(--yel);outline-offset:-3px}
+.tog span{display:block;text-align:center;line-height:1}
+.tog i{font-style:normal;font-size:16px;display:block}
+.k-root>.node{background:var(--ink);color:#0b1433;border-left-width:1px;border-color:var(--ink);max-width:240px}
+.k-root>.node .lbl{font-size:24px;font-weight:800}
+.k-root>.node .snip{color:#3a4570}
+.k-root>.node .tog{color:#0b1433;border-color:#0b143330}
+.k-teil>.node,.k-exam>.node,.k-formula>.node{background:var(--c);color:#0b1433;border-color:var(--c)}
+.k-teil>.node .lbl,.k-exam>.node .lbl,.k-formula>.node .lbl{font-size:17px;font-weight:800}
+.k-teil>.node .tog,.k-exam>.node .tog,.k-formula>.node .tog{color:#0b1433;border-color:#0b143330}
+.k-sec>.node{background:var(--card2);border-color:var(--c)}
+.k-sec>.node .lbl{font-size:16px}
+.k-grp>.node .lbl{color:var(--c)}
+.k-table>.node{border-style:dashed;border-left-style:solid}
+.hl>.node{box-shadow:0 0 0 3px var(--yel),0 0 24px #f7e46366}
+.sel>.node{box-shadow:0 0 0 2px var(--ink)}
+.c0{--c:#e8452c}.c1{--c:#6f7ff5}.c2{--c:#4fc1c6}.c3{--c:#9fdb8c}.c4{--c:#f7e463}.c5{--c:#f39a50}
+/* Detailblatt */
+#panel{width:min(440px,42vw);border-left:1px solid var(--line);background:var(--bg2);overflow:auto;display:none;flex-direction:column}
+#panel.open{display:flex}
+.ph{position:sticky;top:0;background:var(--bg2);padding:12px 16px 10px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;z-index:2}
+.ph .crumb{font-size:12px;color:var(--mute);margin-bottom:4px}
+.ph h2{font-size:22px;font-weight:800;text-wrap:balance}
+.ph .x{margin-left:auto;flex:none}
+.pb{padding:14px 16px 40px}
+.pb p{margin:0 0 10px}
+.pb ul{margin:4px 0 10px;padding-left:20px}
+.pb li{margin:2px 0}
+.full{font-size:16px;background:var(--card);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.sect{margin-top:18px}
+.sect h3{font-size:16px;font-weight:800;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.gl{background:var(--card);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:15px}
+.gl b.t{font-family:"Red Hat Display",sans-serif;font-size:16px;display:block;margin-bottom:2px}
+.gl .ex{display:block;margin-top:6px;color:var(--mute);font-size:14px}
+.gl .ex::before{content:"Beispiel: ";color:var(--yel);font-weight:700}
+details.topic{background:var(--card);border-radius:10px;margin-bottom:8px}
+details.topic summary{cursor:pointer;padding:10px 12px;font-weight:700;min-height:44px;display:flex;align-items:center}
+details.topic .tx{padding:0 14px 12px;font-size:15px}
+details.topic h4{font-size:15px;margin:12px 0 4px;color:var(--yel)}
+.ab{font-size:14px;margin:0 0 4px}
+.ab b{display:inline-block;min-width:56px}
+.sub{list-style:none;padding:0}
+.sub li{margin:0 0 6px}
+.sub button{all:unset;cursor:pointer;display:block;padding:8px 10px;border-radius:8px;background:var(--card);font-size:14px;width:100%;box-sizing:border-box}
+.sub button:hover{background:var(--card2)}
+.tbl{overflow-x:auto;margin:6px 0 12px}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th{background:#24346f;text-align:left;padding:6px 8px;font-weight:700}
+td{border-top:1px solid var(--line);padding:6px 8px;vertical-align:top}
+sub,sup{font-size:.72em}
+.hand{background:#f7e46322;border-radius:4px;padding:0 3px;color:var(--yel)}
+.hint{color:var(--mute);font-size:13px}
+.empty{padding:40px;color:var(--mute)}
+@media(max-width:820px){
+  header h1 .back{color:var(--mute);text-decoration:none;margin-right:8px;font-weight:700}header h1 small{display:none}
+  .tools{justify-content:flex-start}
+  #panel{position:fixed;left:0;right:0;bottom:0;width:auto;height:72vh;border-left:0;border-top:2px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -12px 40px #000a;z-index:30}
+  .node{max-width:270px}
+  .lbl{font-size:14px}
+  #zoomer{padding:16px 24px 120px 10px}
+}
+@media(max-width:600px){
+  header{padding:8px 10px 6px;gap:6px}
+  header h1{font-size:18px}
+  .search{flex-basis:100%;max-width:none;order:-1}
+  .tools{gap:4px}
+  .btn{min-height:38px;padding:0 9px;font-size:13px}.btn.sq{width:38px}
+  .hint-tap,.zb,.legend small,.fi-b{display:none}
+  .k-root>.node{max-width:160px}.k-root>.node .lbl{font-size:19px}
+  .node{max-width:240px}
+  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}
+  .legend{font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){.flash>.node{animation:fl 1.2s ease-out 2}@keyframes fl{50%{box-shadow:0 0 0 6px var(--yel)}}}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="index.html#zusammenhaenge" class="back" aria-label="Zurück zur Rätsel-Rallye">‹</a>BWL-Mindmap<small>Einführung in die BWL · alle 421 Folien</small></h1>
+  <div class="tools">
+    <div class="search"><input id="q" type="search" placeholder="Begriff suchen, z. B. Hurwicz" autocomplete="off" aria-label="In der Mindmap suchen"><div id="hits" role="listbox"></div></div>
+    <button class="btn" id="fImp" aria-pressed="false" title="Nur Folien mit „!“ und Dozentenhinweise zeigen"><span class="fi-b"><span class="bd b1">!</span> <span class="bd b2">✍</span></span> Klausurfokus</button>
+    <button class="btn" id="open">Alles auf</button>
+    <button class="btn" id="close">Übersicht</button>
+    <a class="btn" href="BWL_Mindmap.pdf" target="_blank" rel="noopener">PDF</a>
+    <button class="btn sq zb" id="zo" aria-label="Verkleinern">−</button>
+    <button class="btn sq zb" id="zi" aria-label="Vergrößern">+</button>
+  </div>
+  <div class="legend"><span><span class="bd b1">!</span> <b>Folie mit rotem „!“</b></span><span><span class="bd b2">✍</span> <b>Notiz des Dozenten</b><small> (klausurrelevant)</small></span><span><span class="bd b3">?</span> <b>Erklärung ohne Vorwissen</b></span><span class="hint-mob">Antippen = aufklappen, nochmal = Folie &amp; Erklärung</span><span class="hint-tap">Karte anklicken = ganze Folie + Erklärung · Pfeil mit Zahl = Äste auf/zu</span></div>
+</header>
+<main>
+  <div id="map"><div id="zoomer"><p class="empty" id="load">Mindmap wird geladen …</p></div></div>
+  <aside id="panel" aria-label="Details"></aside>
+</main>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<i>$2</i>').replace(/~([^~\s]+?)~/g, '<sub>$1</sub>').replace(/\^([^^\s]+?)\^/g, '<sup>$1</sup>').replace(/✍([^·;|]{0,60}?„[^“]*“)?/g, m => '<span class="hand">' + m + '</span>');
+const plain = s => String(s ?? '').replace(/\*\*|\*|~|\^/g, '');
+const norm = s => plain(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const block = s => { // Mini-Markdown der Erklärtexte
+  let h = '', list = false;
+  for (const raw of String(s).trim().split('\n')) {
+    const l = raw.trim();
+    if (/^- /.test(l)) { if (!list) { h += '<ul>'; list = true; } h += '<li>' + inl(l.slice(2)) + '</li>'; continue; }
+    if (list) { h += '</ul>'; list = false; }
+    if (!l) continue;
+    if (/^## /.test(l)) h += '<h4>' + inl(l.slice(3)) + '</h4>'; else h += '<p>' + inl(l) + '</p>';
+  }
+  return h + (list ? '</ul>' : '');
+};
+let D, byId = {}, parent = {}, color = {}, open = new Set(), focus = false, zoom = 1, sel = null;
+const LS = 'bwl-mindmap-v1';
+const save = () => { try { localStorage.setItem(LS, JSON.stringify({ o: [...open], z: zoom })); } catch (e) {} };
+
+function snippet(n) {
+  if (!n.t || ['root', 'teil', 'sec', 'exam', 'formula', 'table'].includes(n.k)) return '';
+  let t = n.t.trim().replace(/^\d+\.\s*/, '');
+  const lp = plain(t), ll = plain(n.l).replace(/ …$/, '');
+  // Wiederholung des Labels am Anfang weglassen
+  const m = t.match(/^\*\*(.+?)\*\*\s*:?\s*/);
+  if (m && plain(m[1]).replace(/:$/, '') === plain(n.l)) t = t.slice(m[0].length).replace(/^[=:–]\s*/, '');
+  else if (lp.startsWith(ll) && ll.length > 3) { t = lp.slice(ll.length).replace(/^\s*[:=–]\s*/, ''); }
+  if (!t) return '';
+  const p = plain(t);
+  if (p.length <= 170) return inl(t);
+  let cut = p.slice(0, 150); cut = cut.slice(0, cut.lastIndexOf(' '));
+  return esc(cut) + ' …';
+}
+function kids(n) { return (n.c || []).filter(c => !focus || c.h1 || c.h2); }
+function card(n) {
+  const ks = kids(n), isOpen = focus || open.has(n.id);
+  const mk = (n.m1 ? '<span class="bd b1" title="Folie mit rotem Ausrufezeichen">!</span>' : '') + (n.m2 ? '<span class="bd b2" title="Notiz des Dozenten">✍</span>' : '') + ((n.g || n.x) ? '<span class="bd b3" title="Erklärung ohne Vorwissen">?</span>' : '');
+  const sn = n.k === 'root' ? esc(n.t) : snippet(n);
+  let h = `<li id="${n.id}" class="k-${n.k} c${color[n.id]}${sel === n.id ? ' sel' : ''}"><div class="node"><button class="body" data-d="${n.id}">${mk ? '<span class="marks">' + mk + '</span>' : ''}<span class="lbl">${inl(n.l)}</span>${sn ? '<span class="snip">' + sn + '</span>' : ''}</button>`;
+  if (ks.length) h += `<button class="tog" data-t="${n.id}" aria-expanded="${isOpen}" aria-label="${isOpen ? 'Zuklappen' : 'Aufklappen'}: ${esc(plain(n.l))}"><span><i>${isOpen ? '‹' : '›'}</i>${ks.length}</span></button>`;
+  h += '</div>';
+  if (ks.length && isOpen) h += '<ul>' + ks.map(card).join('') + '</ul>';
+  return h + '</li>';
+}
+function render(anchorId) {
+  const map = $('#map');
+  let before = null;
+  if (anchorId) { const e = document.getElementById(anchorId); if (e) before = e.querySelector('.node').getBoundingClientRect(); }
+  $('#zoomer').innerHTML = '<ul class="tree">' + card(D.tree) + '</ul>';
+  $('#zoomer').style.zoom = zoom;
+  if (before) { const a = document.getElementById(anchorId).querySelector('.node').getBoundingClientRect(); map.scrollTop += a.top - before.top; map.scrollLeft += a.left - before.left; }
+}
+function reveal(id, flash) {
+  let p = parent[id]; while (p) { open.add(p); p = parent[p]; }
+  render(); save();
+  const e = document.getElementById(id); if (!e) return;
+  e.querySelector('.node').scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+  if (flash) { e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 2600); }
+}
+function path(id) { const a = []; let p = parent[id]; while (p) { a.unshift(byId[p]); p = parent[p]; } return a; }
+function tableHtml(rows) {
+  return '<div class="tbl"><table class="stack"><thead><tr>' + rows[0].map(c => '<th>' + inl(c) + '</th>').join('') + '</tr></thead><tbody>' + rows.slice(1).map(r => '<tr>' + r.map((c, i) => `<td data-l="${esc(plain(rows[0][i] || ''))}">${inl(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+function detail(id) {
+  const n = byId[id]; sel = id;
+  document.querySelectorAll('.sel').forEach(e => e.classList.remove('sel'));
+  const li = document.getElementById(id); if (li) li.classList.add('sel');
+  const P = $('#panel'), pth = path(id);
+  let h = `<div class="ph c${color[id]}"><div><div class="crumb">${pth.slice(1).map(p => esc(plain(p.l))).join(' › ') || 'Start'}</div><h2>${inl(n.l)}</h2></div><button class="btn sq x" id="px" aria-label="Schließen">×</button></div><div class="pb c${color[id]}">`;
+  const marks = [];
+  if (n.m1) marks.push('<span class="bd b1">!</span> Auf der Folie mit rotem Ausrufezeichen markiert – Definition/Inhalt genau lernen.');
+  if (n.m2) marks.push('<span class="bd b2">✍</span> Handschriftlicher Hinweis des Dozenten – klausurrelevant.');
+  if (marks.length) h += '<p class="hint">' + marks.join('<br>') + '</p>';
+  if (n.t) h += '<div class="full">' + inl(n.t) + '</div>';
+  if (n.tb) h += tableHtml(n.tb);
+  if (n.g) h += '<div class="sect"><h3><span class="bd b3">?</span> Fachbegriffe einfach erklärt</h3>' + n.g.map(i => { const g = D.G[i]; return `<div class="gl">${g[2] === 1 ? '<span class="bd b1" style="float:right">!</span>' : g[2] === 2 ? '<span class="bd b2" style="float:right">✍</span>' : ''}<b class="t">${inl(g[0])}</b>${inl(g[1])}${g[3] ? '<span class="ex">' + inl(g[3]) + '</span>' : ''}</div>`; }).join('') + '</div>';
+  if (n.x) h += '<div class="sect"><h3><span class="bd b3">?</span> Grundlagen ohne Vorwissen</h3>' + n.x.map((k, i) => `<details class="topic"${i === 0 && !n.t ? ' open' : ''}><summary>${inl(D.T[k].t)}</summary><div class="tx">${block(D.T[k].x)}</div></details>`).join('') + '</div>';
+  if (!n.x) { const an = pth.slice().reverse().find(p => p.x); if (an) h += `<div class="sect"><h3><span class="bd b3">?</span> Grundlagen zum Abschnitt „${esc(plain(an.l))}“</h3>` + an.x.map(k => `<details class="topic"><summary>${inl(D.T[k].t)}</summary><div class="tx">${block(D.T[k].x)}</div></details>`).join('') + '</div>'; }
+  const txt = n.l + ' ' + (n.t || '') + (n.tb ? JSON.stringify(n.tb) : '');
+  const abs = D.A.filter(a => new RegExp('(^|[^A-Za-zÄÖÜäöü])' + a[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-zÄÖÜäöü])').test(txt));
+  if (abs.length) h += '<div class="sect"><h3>Abkürzungen</h3>' + abs.map(a => `<p class="ab"><b>${esc(a[0])}</b> ${esc(a[1])}${a[2] ? ' – <span class="hint">' + esc(a[2]) + '</span>' : ''}</p>`).join('') + '</div>';
+  const ks = n.c || [];
+  if (ks.length) h += `<div class="sect"><h3>Unterpunkte (${ks.length})</h3><ul class="sub">` + ks.map(c => `<li><button data-go="${c.id}">${c.m1 ? '<span class="bd b1">!</span> ' : ''}${c.m2 ? '<span class="bd b2">✍</span> ' : ''}<b>${inl(c.l)}</b></button></li>`).join('') + '</ul></div>';
+  if (!n.t && !n.tb && !n.g && !n.x && !ks.length) h += '<p class="hint">Kein weiterer Text auf der Folie.</p>';
+  P.innerHTML = h + '</div>'; P.classList.add('open'); P.scrollTop = 0;
+  $('#px').focus({ preventScroll: true });
+}
+function closePanel() { $('#panel').classList.remove('open'); const e = sel && document.getElementById(sel); sel = null; if (e) { e.classList.remove('sel'); e.querySelector('.body').focus({ preventScroll: true }); } }
+
+$('#zoomer').addEventListener('click', e => {
+  const t = e.target.closest('[data-t]'), d = e.target.closest('[data-d]');
+  if (t) { const id = t.dataset.t; if (focus) return; const was = open.has(id); was ? open.delete(id) : open.add(id); render(id); save(); document.getElementById(id)?.querySelector('.tog')?.focus({ preventScroll: true }); if (!was) showKids(id); }
+  else if (d) {
+    const id = d.dataset.d, closed = !focus && byId[id].c && !open.has(id), small = innerWidth <= 820;
+    if (closed) { open.add(id); render(id); save(); showKids(id); if (small) return; }
+    detail(id);
+  }
+});
+$('#panel').addEventListener('click', e => {
+  if (e.target.closest('#px')) return closePanel();
+  const g = e.target.closest('[data-go]'); if (g) { detail(g.dataset.go); reveal(g.dataset.go, true); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#hits').style.display === 'block') { $('#hits').style.display = 'none'; } else if (sel) closePanel(); } });
+$('#open').onclick = () => { Object.values(byId).forEach(n => n.c && open.add(n.id)); render(); save(); };
+$('#close').onclick = () => { open = new Set(defaults()); render(); save(); home(); };
+$('#fImp').onclick = e => { focus = !focus; e.currentTarget.setAttribute('aria-pressed', focus); render(); home(); };
+const setZoom = z => { zoom = Math.min(1.6, Math.max(0.4, Math.round(z * 10) / 10)); $('#zoomer').style.zoom = zoom; save(); };
+$('#zi').onclick = () => setZoom(zoom + 0.1); $('#zo').onclick = () => setZoom(zoom - 0.1);
+
+// Suche
+let hitIdx = 0, hitList = [];
+function search() {
+  const q = norm($('#q').value.trim()), H = $('#hits');
+  if (q.length < 2) { H.style.display = 'none'; return; }
+  hitList = Object.values(byId).filter(n => n.k !== 'root').map(n => { const l = norm(n.l), t = norm(n.t); const s = l === q ? 0 : l.startsWith(q) ? 1 : l.includes(q) ? 2 : t.includes(q) ? 3 : 9; return [s + (path(n.id).some(p => p.k === 'exam') ? 0.5 : 0), n]; }).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).slice(0, 30).map(x => x[1]);
+  hitIdx = 0;
+  H.innerHTML = hitList.length ? hitList.map((n, i) => `<button data-h="${n.id}" class="${i ? '' : 'on'}" role="option">${n.m1 ? '<span class="bd b1">!</span> ' : ''}${n.m2 ? '<span class="bd b2">✍</span> ' : ''}${inl(n.l)}<small>${path(n.id).slice(1).map(p => esc(plain(p.l))).join(' › ')}</small></button>`).join('') : '<p class="hint" style="padding:10px 12px;margin:0">Nichts gefunden.</p>';
+  H.style.display = 'block';
+}
+function pick(id) { $('#hits').style.display = 'none'; if (focus) { focus = false; $('#fImp').setAttribute('aria-pressed', 'false'); } detail(id); reveal(id, true); }
+$('#q').addEventListener('input', search);
+$('#q').addEventListener('focus', search);
+$('#q').addEventListener('keydown', e => {
+  const bs = [...$('#hits').querySelectorAll('button')];
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!bs.length) return; bs[hitIdx]?.classList.remove('on'); hitIdx = (hitIdx + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length; bs[hitIdx].classList.add('on'); bs[hitIdx].scrollIntoView({ block: 'nearest' }); }
+  if (e.key === 'Enter' && hitList[hitIdx]) { e.preventDefault(); pick(hitList[hitIdx].id); }
+});
+$('#hits').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) pick(b.dataset.h); });
+document.addEventListener('click', e => { if (!e.target.closest('.search')) $('#hits').style.display = 'none'; });
+
+function defaults() { return [D.tree.id]; }
+function home() { const r = document.getElementById(D.tree.id); if (!r) return; const m = $('#map'), a = r.querySelector('.node').getBoundingClientRect(), b = m.getBoundingClientRect(); m.scrollTop += a.top - b.top - (b.height - a.height) / 2; m.scrollLeft = 0; }
+function showKids(id) { const li = document.getElementById(id), ul = li && li.querySelector(':scope>ul'); if (!ul) return; const m = $('#map'), b = m.getBoundingClientRect(), u = ul.getBoundingClientRect(), nd = li.querySelector('.node').getBoundingClientRect(); if (u.right > b.right) m.scrollBy({ left: Math.min(u.right - b.right + 12, nd.left - b.left - 8), behavior: 'smooth' }); }
+fetch('mindmap.json').then(r => r.json()).then(j => {
+  D = j;
+  (function walk(n, p, col) { byId[n.id] = n; if (p) parent[n.id] = p; color[n.id] = col; (n.c || []).forEach((c, i) => walk(c, n.id, p ? col : (c.k === 'exam' ? 0 : c.k === 'formula' ? 5 : Math.min(4, i)))); })(D.tree, null, 1);
+  color[D.tree.id] = 1;
+  open = new Set(defaults());
+  try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && Array.isArray(s.o)) { open = new Set(s.o.filter(id => byId[id])); zoom = s.z || 1; } } catch (e) {}
+  render(); home();
+}).catch(() => { $('#load').textContent = 'Die Mindmap-Daten konnten nicht geladen werden. Bitte Seite neu laden.'; });
+}
+</script>
+</body>
+</html>
