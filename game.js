@@ -469,7 +469,7 @@
     if (store.d.tab !== t) { store.d.tab = t; store.save(); }
     if (!quiet && history.replaceState) history.replaceState(null, '', '#' + t);
   }
-  var BCATS = ['klausur', 'memo', 'detail', 'begriffe'], HASHCAT = { auswendiglernen: 'memo', details: 'detail', begriffe: 'begriffe', klausur: 'klausur' };
+  var BCATS = ['klausur', 'memo', 'detail', 'begriffe', 'mindmap'], HASHCAT = { auswendiglernen: 'memo', details: 'detail', begriffe: 'begriffe', klausur: 'klausur', zusammenhaenge: 'mindmap', mindmap: 'mindmap' };
   function setBcat(c) {
     if (BCATS.indexOf(c) < 0) c = 'klausur';
     $$('[data-bcat]').forEach(function (b) { var on = b.dataset.bcat === c; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
