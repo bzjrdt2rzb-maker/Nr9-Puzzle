@@ -721,13 +721,17 @@
   var RF_COLS = [['lang', 'Ausgeschrieben'], ['kap', 'Mindestkapital'], ['haft', 'Haftung'], ['leit', 'Leitung'], ['bes', 'Besonderheit']];
   reg({
     id: 'rechtsform', name: 'Rechtsform-Steckbriefe', short: 'Kapital, Haftung, Leitung', c: ['#a5b4fc', '#6d43e0'], par: 90,
-    how: 'Fülle die Steckbriefe: Wofür steht die Abkürzung ausgeschrieben, und welche Merkmale passen? Ziehe jedes Kärtchen in die passende Zeile und Spalte (oder antippen, dann Feld antippen).',
+    how: 'Fülle die Steckbriefe: Wofür steht die Abkürzung ausgeschrieben, und welche Merkmale passen? Ziehe jedes Kärtchen in die passende Zeile und Spalte (oder antippen, dann Feld antippen). Vorsicht: Ein paar ausgeschriebene Formen sind Fallen und passen nirgends.',
     make: function (b, x) {
       var L = x.level, nF = [3, 4, 5][L - 1], cols = RF_COLS.slice(0, [3, 4, 5][L - 1]);
       var forms = L === 1 ? U.shuffle([RF[0], RF[4], RF[6], RF[5], RF[7]]).slice(0, 3) : U.shuffle(RF.slice()).slice(0, nF);
       var tiles = [];
       forms.forEach(function (f, fi) { cols.forEach(function (c) { tiles.push({ t: f[c[0]], fi: fi, c: c[0] }); }); });
       var left = tiles.length;
+      // Fallen: falsche Langformen mit denselben Anfangsbuchstaben (z. B. „Gesellschaft mit begrenzter Haftung“)
+      var AF = (RR._det && RR._det.AF) || {}, decoys = [];
+      forms.forEach(function (f) { var d = AF[f.n === 'Einzelunternehmen' ? 'e. K.' : f.n]; if (d) decoys.push(U.pick(d)); });
+      U.shuffle(decoys).slice(0, [2, 3, 3][L - 1]).forEach(function (d) { tiles.push({ t: d, fi: -1, c: 'lang' }); });
       b.innerHTML = '<div class="bw bw-rf"><div class="tray">' + U.shuffle(tiles.slice()).map(function (t, i) {
         return '<button type="button" class="chip" data-t="' + esc(t.t) + '" data-c="' + t.c + '">' + esc(t.t) + '</button>';
       }).join('') + '</div>' +
@@ -748,7 +752,7 @@
           z.textContent = chip.dataset.t; z.classList.add('filled'); z.removeAttribute('tabindex'); chip.remove(); left--; x.sfx.ok();
           x.status(f.n + ' · ' + colName + ': ' + f[c], 'ok');
           info(b, '<p class="xi-t"><b>' + esc(f.n) + '</b> = ' + esc(f.lang) + '</p><p>' + esc(colName) + ': ' + esc(f[c]) + '</p><p>' + esc(RF_X[f.n]) + '</p>', 'ok', '.tray');
-          if (!left) x.win('Alle Steckbriefe komplett!');
+          if (!left) { $$('.tray .chip', b).forEach(function (c) { c.disabled = true; c.classList.add('used'); }); x.win('Alle Steckbriefe komplett!'); }
         } else {
           wrong(x, chip, f.n + ' – ' + colName + ': ' + f[c] + '.', chip.dataset.t + ' passt nicht zu „' + f.n + ' · ' + colName + '“.');
           info(b, '<p class="xi-t">„' + esc(chip.dataset.t) + '“ passt nicht zu <b>' + esc(f.n) + '</b> · ' + esc(colName) + '.</p><p><b>' + esc(f.n) + '</b> = ' + esc(f.lang) + '. ' + esc(RF_X[f.n]) + '</p>', 'bad', '.tray');

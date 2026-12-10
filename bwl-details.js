@@ -97,10 +97,15 @@
     var same = D.A.filter(function (o) { return o !== a && o[1] !== a[1]; });
     return { abk: a, kap: a[3] };
   });
+  /* Falsche Antwortmöglichkeiten mit denselben Anfangsbuchstaben (D.AF) */
+  function fakesOf(a) {
+    var f = (D.AF && D.AF[a[0]]) || [];
+    if (f.length >= 3) return f.slice(0, 3);
+    return f.concat(U.shuffle(D.A.filter(function (o) { return o !== a; })).slice(0, 3 - f.length).map(function (o) { return o[1]; }));
+  }
+  function maskAbk(t, a) { return t.split(a[0]).join('…'); }
   function abkQuestion(a) {
-    var others = U.shuffle(D.A.filter(function (o) { return o[0] !== a[0] && o[3] === a[3]; })).slice(0, 3);
-    if (others.length < 3) others = others.concat(U.shuffle(D.A.filter(function (o) { return o[0] !== a[0] && others.indexOf(o) < 0; })).slice(0, 3 - others.length));
-    return [a[3], 0, null, 'Wofür steht die Abkürzung „' + a[0] + '“?', [a[1]].concat(others.map(function (o) { return o[1]; })), a[0] + ' = ' + a[1] + (a[2] ? '. ' + a[2] + '.' : '.')];
+    return [a[3], 0, null, 'Wofür steht die Abkürzung „' + a[0] + '“?', [a[1]].concat(fakesOf(a)), a[0] + ' = ' + a[1] + (a[2] ? '. ' + a[2] + '.' : '.')];
   }
   function qid(q) { return hash(q[3]); }
   function pool(mode) {
@@ -305,7 +310,7 @@
     } });
 
   reg({ id: 'abk', cat: 'begriffe', name: 'Abkürzungen', short: 'Was steckt dahinter?', c: ['#fdba74', '#c2410c'], par: 70,
-    how: function (l) { return l === 1 ? 'Wofür steht die Abkürzung? Tippe die ausgeschriebene Form an.' : l === 2 ? 'Mal Abkürzung → Langform, mal Langform → Abkürzung.' : 'Setze die Langform aus Wort-Kärtchen zusammen – in der richtigen Reihenfolge. Vorsicht, falsche Wörter sind dabei.'; },
+    how: function (l) { return l === 1 ? 'Wofür steht die Abkürzung? Tippe die ausgeschriebene Form an. Vorsicht: Die falschen Antworten haben dieselben Anfangsbuchstaben.' : l === 2 ? 'Mal Abkürzung → Langform (mit täuschend ähnlichen Fallen), mal Erklärung → Abkürzung.' : 'Setze die Langform aus Wort-Kärtchen zusammen – in der richtigen Reihenfolge. Vorsicht, falsche Wörter sind dabei.'; },
     make: function (b, x) {
       var f = st.gf, list = D.A.filter(function (a) { return f.k === 'alle' || a[3] === f.k; });
       if (list.length < 4) list = D.A.slice();
@@ -313,22 +318,30 @@
       function words(s) { return s.replace(/[()]/g, '').split(/\s+/).filter(Boolean); }
       function paint() {
         a = queue[0]; answered = false;
-        mode = x.level === 1 ? 'mc' : x.level === 2 ? (Math.random() < 0.5 ? 'mc' : 'rev') : (words(a[1]).length <= 7 ? 'build' : 'mc');
+        mode = x.level === 1 ? 'mc' : x.level === 2 ? (Math.random() < 0.5 && a[2] ? 'rev' : 'mc') : (words(a[1]).length <= 7 && Math.random() < 0.7 ? 'build' : 'mc');
         var head = '<div class="dcard"><div class="dtop"><span class="eyebrow">' + Math.min(right + 1, n) + ' von ' + n + ' · ' + esc(KAPN[a[3]]) + '</span>' + qBtn() + '</div>';
         if (mode === 'build') {
-          var w = words(a[1]), extra = U.shuffle(words(U.pick(list.filter(function (o) { return o !== a; }))[1]).filter(function (q) { return w.indexOf(q) < 0; })).slice(0, 3);
+          var w = words(a[1]), extra = [];
+          fakesOf(a).forEach(function (fk) { words(fk).forEach(function (q) { if (w.indexOf(q) < 0 && extra.indexOf(q) < 0) extra.push(q); }); });
+          extra = U.shuffle(extra).slice(0, 4);
           built = [];
           b.innerHTML = '<div class="bw bw-det">' + head + '<p class="dq">Schreib aus: <b class="abk-big">' + esc(a[0]) + '</b></p><div class="abk-line" aria-live="polite"></div></div>' +
             '<div class="tray">' + U.shuffle(w.concat(extra)).map(function (q, i) { return '<button type="button" class="chip" data-w="' + esc(q) + '" data-i="' + i + '">' + esc(q) + '</button>'; }).join('') + '</div></div>';
         } else {
-          var opts = U.shuffle([a].concat(U.shuffle(list.filter(function (o) { return o !== a && o[3] === a[3]; })).concat(U.shuffle(list.filter(function (o) { return o[3] !== a[3]; }))).slice(0, 3)));
-          b.innerHTML = '<div class="bw bw-det">' + head + '<p class="dq">' + (mode === 'mc' ? 'Wofür steht <b class="abk-big">' + esc(a[0]) + '</b>?' : 'Wie lautet die Abkürzung für <b>' + esc(a[1]) + '</b>?') + '</p></div>' +
-            '<div class="dopts' + (mode === 'mc' ? ' long' : '') + '">' + opts.map(function (o, i) { return '<button type="button" class="dopt" data-o="' + esc(o[0]) + '"><span class="k">' + 'ABCD'.charAt(i) + '</span><span>' + esc(mode === 'mc' ? o[1] : o[0]) + '</span></button>'; }).join('') + '</div></div>';
+          // mc: echte Langform gegen drei täuschend ähnliche (gleiche Anfangsbuchstaben)
+          // rev: Erklärung lesen, Abkürzung aus demselben Kapitel wählen – hier helfen Buchstaben nicht
+          var opts = mode === 'mc' ? U.shuffle([a[1]].concat(fakesOf(a)))
+            : U.shuffle([a[0]].concat(U.shuffle(D.A.filter(function (o) { return o !== a && o[3] === a[3]; })).concat(U.shuffle(D.A.filter(function (o) { return o[3] !== a[3]; }))).slice(0, 3).map(function (o) { return o[0]; })));
+          b.innerHTML = '<div class="bw bw-det">' + head + '<p class="dq">' + (mode === 'mc' ? 'Wofür steht <b class="abk-big">' + esc(a[0]) + '</b>?' : 'Welche Abkürzung passt? <b>' + esc(maskAbk(a[2], a)) + '</b>') + '</p></div>' +
+            '<div class="dopts' + (mode === 'mc' ? ' long' : '') + '">' + opts.map(function (o, i) { return '<button type="button" class="dopt" data-o="' + esc(o) + '"><span class="k">' + 'ABCD'.charAt(i) + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '</div></div>';
         }
         x.status(right + ' von ' + n + ' richtig');
       }
+      var picked = null;
       function explain(ok) {
+        var fake = !ok && picked && (D.AF[a[0]] || []).indexOf(picked) >= 0;
         return (ok ? '<p class="xi-t"><b class="okc">Richtig.</b></p>' : '<p class="xi-t"><b class="badc">Leider falsch.</b></p>') +
+          (fake ? '<p>„' + esc(picked) + '“ klingt ähnlich, ist aber nicht gemeint. Die Anfangsbuchstaben allein reichen nicht – merk dir die echten Wörter.</p>' : '') +
           '<p class="xi-t"><b>' + esc(a[0]) + '</b> = ' + esc(a[1]) + '</p>' + (a[2] ? '<p>' + esc(a[2]) + '</p>' : '') +
           '<div class="row"><button type="button" class="btn ghost small" data-help><span class="qmark" aria-hidden="true">?</span><span>Ausführlich erklären</span></button></div>';
       }
@@ -345,8 +358,8 @@
         if (answered) return;
         var bt = e.target.closest('[data-o]');
         if (bt) {
-          var ok = bt.dataset.o === a[0];
-          $$('[data-o]', b).forEach(function (q) { q.disabled = true; if (q.dataset.o === a[0]) q.classList.add('right'); else if (q === bt) q.classList.add('wrongpick'); });
+          var want = mode === 'mc' ? a[1] : a[0], ok = bt.dataset.o === want; picked = bt.dataset.o;
+          $$('[data-o]', b).forEach(function (q) { q.disabled = true; if (q.dataset.o === want) q.classList.add('right'); else if (q === bt) q.classList.add('wrongpick'); });
           if (!ok) x.shake($('.dcard', b));
           finish(ok); return;
         }
