@@ -107,7 +107,9 @@
     bwlfocus: { n: 6, name: 'Muss-können-Training', sub: 'Entscheidungsregeln & Bilanz', set: 'bwl', only: ['ungewiss', 'regeln', 'bilanz'] },
     bwl5: { n: 5, name: 'BWL-Kurztraining', sub: '5 Aufgaben', set: 'bwl' },
     bwl10: { n: 10, name: 'Klausur-Simulation', sub: '10 Aufgaben', set: 'bwl' },
-    bwlinf: { n: Infinity, name: 'BWL endlos', sub: 'bis du aufhörst', set: 'bwl' }
+    bwlinf: { n: Infinity, name: 'BWL endlos', sub: 'bis du aufhörst', set: 'bwl' },
+    bwlmemo: { n: 6, name: 'Auswendiglern-Runde', sub: 'Definitionen, Lücken, Aufzählungen', set: 'bwl', only: ['defpuzzle', 'luecke', 'liste'] },
+    bwlmemoinf: { n: Infinity, name: 'Auswendiglernen endlos', sub: 'bis du aufhörst', set: 'bwl', only: ['defpuzzle', 'luecke', 'liste'] }
   };
   var run = null;      // laufende Rallye
   var cur = null;      // laufendes Minispiel {game, ctx, t0, level}
@@ -444,8 +446,44 @@
     });
     $('#gameCount').textContent = inSet('puzzle').length;
     $('#gallery').innerHTML = galleryHtml(inSet('puzzle'));
-    $('#bwlGallery').innerHTML = galleryHtml(inSet('bwl'));
+    $('#bwlGallery').innerHTML = galleryHtml(inSet('bwl').filter(function (g) { return g.cat !== 'memo'; }));
+    $('#memoGallery').innerHTML = galleryHtml(inSet('bwl').filter(function (g) { return g.cat === 'memo'; }));
+    renderStats();
+    setTab(store.d.tab || 'spiele', true); setBcat(store.d.bcat || 'klausur', true);
     syncSettings();
+  }
+  /* ---------- Filter: Spiele | BWL | Anderes, in BWL: Klausurtraining | Auswendiglernen ---------- */
+  var TABS = ['spiele', 'bwl', 'anderes'];
+  function setTab(t, quiet) {
+    if (TABS.indexOf(t) < 0) t = 'spiele';
+    $$('[data-tab]').forEach(function (b) { var on = b.dataset.tab === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    $$('[data-pane]').forEach(function (el) { el.hidden = el.dataset.pane !== t; });
+    if (store.d.tab !== t) { store.d.tab = t; store.save(); }
+    if (!quiet && history.replaceState) history.replaceState(null, '', '#' + t);
+  }
+  function setBcat(c) {
+    if (c !== 'memo') c = 'klausur';
+    $$('[data-bcat]').forEach(function (b) { var on = b.dataset.bcat === c; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    $$('[data-bpane]').forEach(function (el) { el.hidden = el.dataset.bpane !== c; });
+    if (store.d.bcat !== c) { store.d.bcat = c; store.save(); }
+  }
+  function tabKeys(sel, set) {
+    $$(sel).forEach(function (b, i, all) {
+      b.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+        e.preventDefault(); var nb = all[(i + d + all.length) % all.length]; set(nb.dataset[sel === '[data-tab]' ? 'tab' : 'bcat']); nb.focus();
+      });
+    });
+  }
+  function renderStats() {
+    var el = $('#stats'); if (!el) return;
+    function solved(set) { return inSet(set).reduce(function (a, g) { return a + (store.d.played[g.id] || 0); }, 0); }
+    var fav = GAMES.slice().sort(function (a, b) { return (store.d.played[b.id] || 0) - (store.d.played[a.id] || 0); })[0];
+    var rec = Object.keys(MODES).filter(function (k) { return store.d.best[k]; });
+    el.innerHTML = '<div><dt>Rätsel gelöst</dt><dd class="num">' + solved('puzzle') + '</dd></div>' +
+      '<div><dt>BWL-Aufgaben gelöst</dt><dd class="num">' + solved('bwl') + '</dd></div>' +
+      '<div><dt>Am häufigsten gespielt</dt><dd>' + (fav && store.d.played[fav.id] ? U.esc(fav.name) : '–') + '</dd></div>' +
+      '<div class="wide"><dt>Rekorde</dt><dd>' + (rec.length ? '<ul>' + rec.map(function (k) { return '<li>' + U.esc(MODES[k].name) + ': <b class="num">' + store.d.best[k].score + '</b></li>'; }).join('') + '</ul>' : 'noch keine – spiel eine Runde!') + '</dd></div>';
   }
   function galleryHtml(list) {
     return list.map(function (g) {
@@ -462,6 +500,8 @@
     $('.lbl', s).textContent = store.d.sound ? 'Ton an' : 'Ton aus';
     var r = $('#btnMotion'); r.setAttribute('aria-pressed', String(store.d.reduce));
     $('.lbl', r).textContent = store.d.reduce ? 'Wenig Bewegung' : 'Animationen an';
+    $$('[data-toggle="sound"]').forEach(function (b) { b.setAttribute('aria-pressed', String(store.d.sound)); $('use', b).setAttribute('href', store.d.sound ? '#i-sound' : '#i-mute'); $('.lbl', b).textContent = store.d.sound ? 'Ton an' : 'Ton aus'; });
+    $$('[data-toggle="motion"]').forEach(function (b) { b.setAttribute('aria-pressed', String(store.d.reduce)); $('.lbl', b).textContent = store.d.reduce ? 'Wenig Bewegung' : 'Animationen an'; });
     document.documentElement.classList.toggle('reduce', store.d.reduce);
     var hs = $('#hudSound'); $('use', hs).setAttribute('href', store.d.sound ? '#i-sound' : '#i-mute'); hs.setAttribute('aria-pressed', String(store.d.sound));
   }
@@ -505,6 +545,14 @@
     $('#btnSound').addEventListener('click', function () { store.d.sound = !store.d.sound; store.save(); syncSettings(); tone(660, 0.08); });
     $('#hudSound').addEventListener('click', function () { store.d.sound = !store.d.sound; store.save(); syncSettings(); tone(660, 0.08); });
     $('#btnMotion').addEventListener('click', function () { store.d.reduce = !store.d.reduce; store.save(); syncSettings(); });
+    $$('[data-toggle="sound"]').forEach(function (b) { b.addEventListener('click', function () { store.d.sound = !store.d.sound; store.save(); syncSettings(); tone(660, 0.08); }); });
+    $$('[data-toggle="motion"]').forEach(function (b) { b.addEventListener('click', function () { store.d.reduce = !store.d.reduce; store.save(); syncSettings(); }); });
+    $$('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { sfx.tap(); setTab(b.dataset.tab); }); });
+    $$('[data-bcat]').forEach(function (b) { b.addEventListener('click', function () { sfx.tap(); setBcat(b.dataset.bcat); }); });
+    $$('[data-goto]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); setTab(a.dataset.goto); $('.tabs').scrollIntoView({ block: 'start' }); }); });
+    tabKeys('[data-tab]', setTab); tabKeys('[data-bcat]', setBcat);
+    window.addEventListener('hashchange', function () { var t = location.hash.slice(1); if (TABS.indexOf(t) >= 0) setTab(t, true); else if (t === 'auswendiglernen') { setTab('bwl', true); setBcat('memo'); } });
+    var h = location.hash.slice(1); if (TABS.indexOf(h) >= 0) { store.d.tab = h; } else if (h === 'auswendiglernen') { store.d.tab = 'bwl'; store.d.bcat = 'memo'; }
     $('#btnHome').addEventListener('click', askLeave);
     $('#btnSolve').addEventListener('click', function () { sfx.tap(); showSolution(); });
     $('#btnSkip').addEventListener('click', function () { if (cur && !cur.ctx.isDone()) { sfx.tap(); finishRound(true); } });

@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <!-- Symbole (24er-Raster, 2px Strich, currentColor) -->
@@ -70,6 +70,7 @@
     <symbol id="g-balance" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M4 7h16"/><path d="M4 7 2 13a2.5 2.5 0 0 0 4 0ZM20 7l-2 6a2.5 2.5 0 0 0 4 0Z"/></symbol>
     <!-- BWL-Lernspiele -->
     <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3"/><rect x="8" y="5.5" width="8" height="4" rx="1"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01M8.5 19h.01M12 19h.01"/><path d="M15.5 16.5V19"/></symbol>
     <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9.5 12 5l10 4.5-10 4.5Z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9.5V15"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
     <symbol id="g-ungewiss" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 4v16M15 4v16"/><path d="m16.5 14 1.3 1.3 2.2-2.6"/></symbol>
@@ -118,11 +119,16 @@
         </svg>
       </div>
       <h1 class="title">Rätsel<span>-Rallye</span></h1>
-      <p class="lead"><b id="gameCount">20</b> verschiedene Minispiele, zufällig hintereinander. Jedes Rätsel wird neu erzeugt – keine Runde ist wie die andere. Neu: <a href="#h-bwl">BWL-Klausurtraining</a>.</p>
+      <p class="lead"><b id="gameCount">20</b> verschiedene Minispiele, zufällig hintereinander. Jedes Rätsel wird neu erzeugt – keine Runde ist wie die andere. Neu: <a href="#bwl" data-goto="bwl">BWL-Klausurtraining</a> mit Auswendiglern-Spielen.</p>
     </header>
 
+    <nav class="tabs" role="tablist" aria-label="Bereich wählen">
+      <button type="button" role="tab" id="tab-spiele" aria-controls="pane-spiele" data-tab="spiele"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Spiele</span></button>
+      <button type="button" role="tab" id="tab-bwl" aria-controls="pane-bwl" data-tab="bwl"><svg class="i" aria-hidden="true"><use href="#i-cap"/></svg><span>BWL</span></button>
+      <button type="button" role="tab" id="tab-anderes" aria-controls="pane-anderes" data-tab="anderes"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg><span>Anderes</span></button>
+    </nav>
     <main>
-      <section class="bwl" aria-labelledby="h-bwl">
+      <section class="bwl" id="pane-bwl" role="tabpanel" aria-labelledby="tab-bwl" data-pane="bwl">
         <div class="bwl-head">
           <span class="bwl-badge" aria-hidden="true"><svg class="i"><use href="#i-cap"/></svg></span>
           <div>
@@ -130,6 +136,11 @@
             <p class="note">Einführung in die BWL (DHBW Mannheim, WiSe 2026): Spiele statt Karteikarten. Jede Aufgabe wird neu erzeugt. Fehler kosten Punkte und landen am Ende in deiner Liste <b>„Zum Wiederholen“</b>.</p>
           </div>
         </div>
+        <div class="seg bwl-cat" role="tablist" aria-label="BWL-Kategorie">
+          <button type="button" role="tab" id="bcat-klausur" aria-controls="bpane-klausur" data-bcat="klausur"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Klausurtraining</button>
+          <button type="button" role="tab" id="bcat-memo" aria-controls="bpane-memo" data-bcat="memo"><svg class="i" aria-hidden="true"><use href="#i-bulb"/></svg>Auswendiglernen</button>
+        </div>
+        <div id="bpane-klausur" role="tabpanel" aria-labelledby="bcat-klausur" data-bpane="klausur">
         <div class="mode-grid">
           <button class="mode featured" type="button" data-mode="bwlfocus" style="--c1:#ffe08a;--c2:#f59e0b">
             <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg></span>
@@ -158,8 +169,31 @@
           </div>
         </div>
         <ul id="bwlGallery" class="gallery"></ul>
+        </div>
+        <div id="bpane-memo" role="tabpanel" aria-labelledby="bcat-memo" data-bpane="memo" hidden>
+          <p class="note">Definitionen, Schlüsselwörter und Aufzählungen aus der Vorlesung wörtlich einprägen – mit Erklärung und Beispiel nach jeder Antwort.</p>
+          <div class="mode-grid">
+            <button class="mode featured" type="button" data-mode="bwlmemo" style="--c1:#fde68a;--c2:#d97706">
+              <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-bulb"/></svg></span>
+              <span class="m-name">Auswendiglern-Runde</span><span class="m-sub">6 gemischte Aufgaben</span><span class="best"></span>
+            </button>
+            <button class="mode" type="button" data-mode="bwlmemoinf" style="--c1:#f0abfc;--c2:#9333ea">
+              <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></span>
+              <span class="m-name">Auswendiglernen endlos</span><span class="m-sub">so lange du willst</span><span class="best"></span>
+            </button>
+          </div>
+          <div class="sec-head bwl-practice">
+            <h3 class="sec-title">Einzeln üben</h3>
+            <div class="seg" role="radiogroup" aria-label="Schwierigkeit">
+              <button type="button" role="radio" aria-checked="true" data-plevel="1">Leicht</button>
+              <button type="button" role="radio" aria-checked="false" data-plevel="2">Mittel</button>
+              <button type="button" role="radio" aria-checked="false" data-plevel="3">Schwer</button>
+            </div>
+          </div>
+          <ul id="memoGallery" class="gallery"></ul>
+        </div>
       </section>
-
+      <div id="pane-spiele" role="tabpanel" aria-labelledby="tab-spiele" data-pane="spiele">
       <section class="modes" aria-labelledby="h-modes">
         <h2 id="h-modes" class="sec-title">Rallye starten</h2>
         <div class="mode-grid">
@@ -193,6 +227,33 @@
           </div>
         </div>
         <ul id="gallery" class="gallery"></ul>
+      </section>
+      </div>
+      <section class="other" id="pane-anderes" role="tabpanel" aria-labelledby="tab-anderes" data-pane="anderes">
+        <h2 class="sec-title">Anderes</h2>
+        <div class="other-grid">
+          <article class="ocard">
+            <h3><svg class="i" aria-hidden="true"><use href="#i-trophy"/></svg>Deine Statistik</h3>
+            <dl class="stats" id="stats"></dl>
+          </article>
+          <article class="ocard">
+            <h3><svg class="i" aria-hidden="true"><use href="#i-sound"/></svg>Einstellungen</h3>
+            <p>Ton und Animationen gelten für alle Spiele und werden gespeichert.</p>
+            <div class="row">
+              <button class="btn ghost small" type="button" data-toggle="sound"><svg class="i" aria-hidden="true"><use href="#i-sound"/></svg><span class="lbl">Ton an</span></button>
+              <button class="btn ghost small" type="button" data-toggle="motion"><svg class="i" aria-hidden="true"><use href="#i-motion"/></svg><span class="lbl">Animationen an</span></button>
+            </div>
+          </article>
+          <article class="ocard">
+            <h3><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>Mehr Spiele</h3>
+            <p>Noch mehr Spiele findest du in der Spielesammlung.</p>
+            <div class="row"><a class="btn ghost small collection-link" href="https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlung/"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg><span>Zur Spielesammlung</span></a></div>
+          </article>
+          <article class="ocard">
+            <h3><svg class="i" aria-hidden="true"><use href="#i-star"/></svg>Als App nutzen</h3>
+            <p>Auf dem Handy im Browser <b>Teilen → „Zum Home-Bildschirm“</b> wählen. Dann startet die Rätsel-Rallye wie eine App mit eigenem Icon – auch im Vollbild.</p>
+          </article>
+        </div>
       </section>
     </main>
     <footer class="foot">
@@ -244,8 +305,8 @@
     <div id="ovBox" class="ov-box"></div>
   </div>
 
-  <script src="game.js?v=5" defer></script>
-  <script src="games.js?v=5" defer></script>
-  <script src="bwl.js?v=5" defer></script>
+  <script src="game.js?v=6" defer></script>
+  <script src="games.js?v=6" defer></script>
+  <script src="bwl.js?v=6" defer></script>
 </body>
 </html>

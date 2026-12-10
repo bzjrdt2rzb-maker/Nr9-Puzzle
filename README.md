@@ -47,6 +47,8 @@ Jedes gelöste Rätsel gibt Punkte plus Tempo-Bonus (bis zu drei Sterne). Wer fe
 
 Lernspiele zur Vorlesung *Einführung in die BWL* (DHBW Mannheim, WiSe 2026), aufgebaut aus der Vorlesungszusammenfassung. Jede Aufgabe wird zufällig neu erzeugt. Über **„Lösung zeigen“** gibt es in jedem Spiel die Lösung mit Rechenweg bzw. Begründung (zählt wie ein Fehler). Nach jeder Antwort – richtig oder falsch – erscheint eine **Erklärkarte**: bei Formeln mit Bedeutung jedes Bestandteils und einem Rechenbeispiel, bei Fachbegriffen, Definitionen und Aufzählungen mit Erklärung und Beispiel. Fehler kosten Punkte und landen mit einem Merksatz in der Liste **„Zum Wiederholen“** am Ende der Runde.
 
+Die Startseite hat drei Filter: **Spiele**, **BWL** und **Anderes** (Statistik, Einstellungen, Links). Im BWL-Bereich gibt es die Kategorien **Klausurtraining** und **Auswendiglernen** (mit eigener Auswendiglern-Runde). In allen Rechenaufgaben lässt sich ein **Taschenrechner** aufklappen (+ − × ÷, Klammern, Potenz, Wurzel, %), dessen Ergebnis sich direkt ins Antwortfeld übernehmen lässt.
+
 Modi: **Muss-können-Training** (nur Entscheidungsregeln & Bilanz), **Kurztraining** (5), **Klausur-Simulation** (10), **BWL endlos**. Die Klausurschwerpunkte laut Dozent (Entscheidungsregeln bei Ungewissheit, Bilanz aus Text) kommen in jeder Runde öfter dran; Regeln unter Risiko werden nicht abgefragt.
 
 | Spiel | Mechanik |

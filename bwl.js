@@ -236,7 +236,8 @@
     if (!el) {
       el = document.createElement('div'); el.setAttribute('aria-live', 'polite');
       var ref = after && $(after, b);
-      if (ref && ref.parentNode) ref.parentNode.insertBefore(el, ref.nextSibling); else ($('.bw', b) || b).appendChild(el);
+      if (ref && ref.parentNode) ref.parentNode.insertBefore(el, ref.nextSibling);
+      else { var hb = $('.bw', b) || b, tr = $('.tr', hb); if (tr && tr.parentNode === hb) hb.insertBefore(el, tr); else hb.appendChild(el); }
     }
     el.className = 'xinfo' + (tone ? ' ' + tone : '');
     el.innerHTML = '<span class="xi-h">' + U.icon('i-bulb') + 'Erklärung</span>' + html;
@@ -248,6 +249,103 @@
   }
   function nextBtn(last) { return '<div class="row"><button type="button" class="btn primary small" data-next>' + U.icon('i-next') + '<span>' + (last ? 'Fertig' : 'Weiter') + '</span></button></div>'; }
   function bsp(t) { return t ? '<p class="xi-bsp"><b>Beispiel:</b> ' + esc(t) + '</p>' : ''; }
+
+  /* =====================================================================
+     Aufklappbarer Taschenrechner für die Rechenaufgaben
+     ===================================================================== */
+  /* Sicherer Rechenausdruck-Parser (kein eval): + − × ÷ ^ √ % ( ) und Dezimalkomma */
+  function evalExpr(src) {
+    var s = String(src).replace(/\s+/g, '').replace(/[×*·]/g, '*').replace(/[÷:\/]/g, '/').replace(/[−–]/g, '-').replace(/√/g, 'r'), i = 0;
+    function peek() { return s.charAt(i); }
+    function num() {
+      var m = /^\d+(?:[.,]\d*)?|^[.,]\d+/.exec(s.slice(i));
+      if (!m) throw new Error('Zahl erwartet');
+      i += m[0].length; return Number(m[0].replace(',', '.'));
+    }
+    function primary() {
+      if (peek() === '(') { i++; var v = expr(); if (peek() === ')') i++; return v; }
+      return num();
+    }
+    function unary() {
+      if (peek() === '-') { i++; return -unary(); }
+      if (peek() === '+') { i++; return unary(); }
+      if (peek() === 'r') { i++; var r = unary(); if (r < 0) throw new Error('√ einer negativen Zahl'); return Math.sqrt(r); }
+      var v = primary();
+      while (peek() === '%') { i++; v = v / 100; }
+      return v;
+    }
+    function power() { var b = unary(); if (peek() === '^') { i++; return Math.pow(b, power()); } return b; }
+    function term() {
+      var v = power();
+      while (peek() === '*' || peek() === '/' || peek() === '(' || peek() === 'r') {
+        var op = peek(); if (op === '*' || op === '/') i++;
+        var w = power();
+        if (op === '/') { if (w === 0) throw new Error('Division durch 0'); v /= w; } else v *= w;
+      }
+      return v;
+    }
+    function expr() { var v = term(); while (peek() === '+' || peek() === '-') { var op = s.charAt(i++), w = term(); v = op === '+' ? v + w : v - w; } return v; }
+    if (!s) throw new Error('leer');
+    var v = expr();
+    if (i < s.length) throw new Error('Unerwartetes Zeichen „' + s.charAt(i) + '“');
+    if (!isFinite(v)) throw new Error('kein Ergebnis');
+    return v;
+  }
+  function calcFmt(v) { return Number(v.toFixed(10)).toLocaleString('de-DE', { maximumFractionDigits: 6, useGrouping: false }); }
+  var CALC_KEYS = [['C', 'clr'], ['(', '('], [')', ')'], ['⌫', 'del'], ['÷', '÷'],
+    ['7', '7'], ['8', '8'], ['9', '9'], ['√', '√'], ['×', '×'],
+    ['4', '4'], ['5', '5'], ['6', '6'], ['xʸ', '^'], ['−', '−'],
+    ['1', '1'], ['2', '2'], ['3', '3'], ['%', '%'], ['+', '+'],
+    ['0', '0', 'w2'], [',', ','], ['=', 'eq', 'w2']];
+  /* Taschenrechner unten in die Aufgabe hängen; Ergebnis lässt sich ins letzte Eingabefeld übernehmen */
+  function calculator(b) {
+    var host = $('.bw', b) || b, open = false;
+    try { open = localStorage.getItem('rr-calc-open') === '1'; } catch (e) { /* privat */ }
+    var d = document.createElement('details'); d.className = 'tr'; d.open = open;
+    d.innerHTML = '<summary>' + U.icon('i-calc') + '<span>Taschenrechner</span><small>aufklappen</small></summary>' +
+      '<div class="tr-body"><div class="tr-disp"><input class="tr-in num" type="text" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Rechnung" placeholder="z. B. 1000 × 0,826">' +
+      '<output class="tr-res num" aria-live="polite">0</output><small class="tr-hist"></small></div>' +
+      '<div class="tr-keys">' + CALC_KEYS.map(function (k) {
+        var cls = k[1] === 'eq' ? ' eq' : /^[0-9,]$/.test(k[1]) ? ' dig' : k[1] === 'clr' || k[1] === 'del' ? ' fn' : ' op';
+        return '<button type="button" class="tr-k' + cls + (k[2] ? ' ' + k[2] : '') + '" data-k="' + k[1] + '" aria-label="' + ({ clr: 'Alles löschen', del: 'Zeichen löschen', eq: 'Ergebnis', '^': 'hoch', '√': 'Wurzel', '÷': 'geteilt', '×': 'mal', '−': 'minus' }[k[1]] || k[0]) + '">' + k[0] + '</button>';
+      }).join('') + '</div>' +
+      '<button type="button" class="btn ghost small tr-use" data-use>' + U.icon('i-down') + '<span>Ergebnis ins Antwortfeld</span></button></div>';
+    host.appendChild(d);
+    var inp = $('.tr-in', d), res = $('.tr-res', d), hist = $('.tr-hist', d), lastField = null, last = null;
+    d.addEventListener('toggle', function () { $('summary small', d).textContent = d.open ? 'zuklappen' : 'aufklappen'; try { localStorage.setItem('rr-calc-open', d.open ? '1' : '0'); } catch (e) { /* privat */ } });
+    $('summary small', d).textContent = d.open ? 'zuklappen' : 'aufklappen';
+    b.addEventListener('focusin', function (e) { if (e.target.classList && e.target.classList.contains('rin')) lastField = e.target; });
+    function preview() {
+      if (!inp.value.trim()) { res.textContent = '0'; res.classList.remove('err'); last = null; return; }
+      try { last = evalExpr(inp.value); res.textContent = '= ' + calcFmt(last); res.classList.remove('err'); } catch (e) { last = null; res.textContent = '…'; res.classList.remove('err'); }
+    }
+    function equals() {
+      try {
+        var v = evalExpr(inp.value); hist.textContent = inp.value + ' = ' + calcFmt(v);
+        inp.value = calcFmt(v); last = v; res.textContent = '= ' + calcFmt(v); res.classList.remove('err');
+      } catch (e) { res.textContent = e.message; res.classList.add('err'); }
+    }
+    d.addEventListener('click', function (e) {
+      var k = e.target.closest('[data-k]');
+      if (k) {
+        var c = k.dataset.k;
+        if (c === 'clr') { inp.value = ''; hist.textContent = ''; }
+        else if (c === 'del') inp.value = inp.value.slice(0, -1);
+        else if (c === 'eq') { equals(); return; }
+        else inp.value += c;
+        preview(); return;
+      }
+      if (e.target.closest('[data-use]')) {
+        if (last == null) { try { last = evalExpr(inp.value); } catch (err) { res.textContent = 'Erst etwas ausrechnen'; res.classList.add('err'); return; } }
+        var f = lastField && !lastField.disabled && document.body.contains(lastField) ? lastField : $$('.rin', b).filter(function (q) { return !q.disabled; })[0];
+        if (!f) { res.textContent = 'Kein freies Antwortfeld'; res.classList.add('err'); return; }
+        f.value = calcFmt(Math.round(last * 100) / 100); f.focus();
+      }
+    });
+    inp.addEventListener('input', preview);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); equals(); } });
+    return d;
+  }
 
   /* =====================================================================
      Entscheidungsregeln bei Ungewissheit – gemeinsame Daten
@@ -409,7 +507,7 @@
         if (e.key === 'Enter' && e.target.classList.contains('rin')) { e.preventDefault(); check(); }
       });
       x.status(tap ? 'Tippe in jeder Zeile den passenden Wert an.' : 'Trage für jede Alternative den Wert ein (Komma oder Punkt geht beides).');
-      if (!tap) $('.rin', b).focus();
+      if (!tap) { calculator(b); $('.rin', b).focus(); }
     }
   });
 
@@ -535,6 +633,7 @@
         zone('FK') + '<div class="tot"><span>Summe Passiva</span><b class="num" data-tot="P">0 €</b></div></div></div>' +
         (cnt.X ? zone('X') : '') + '</div>';
 
+      if (L === 3) calculator(b);
       x.solution(function () {
         function sec(k, title) {
           var its = items.filter(function (i) { return i.k === k; });
@@ -1021,7 +1120,7 @@
           '<div class="calc-card"><span class="eyebrow">' + esc(task.t) + '</span><dl class="given">' + task.given.map(function (g) { return '<div><dt>' + esc(g[0]) + '</dt><dd class="num">' + esc(g[1]) + '</dd></div>'; }).join('') + '</dl>' +
           '<p class="q">' + esc(task.q) + '</p><div class="calc-in"><input class="rin num" inputmode="decimal" autocomplete="off" aria-label="Ergebnis" placeholder="Ergebnis"><span class="unit">' + esc(task.unit) + '</span>' +
           '<button type="button" class="btn primary small" data-go>' + U.icon('i-check') + '<span>Prüfen</span></button></div><p class="hint" aria-live="polite"></p></div></div>';
-        $('.rin', b).focus();
+        calculator(b); $('.rin', b).focus();
         x.status('Aufgabe ' + (k + 1) + ' von ' + n);
       }
       x.solution(function () {
@@ -1296,7 +1395,7 @@
 
   /* 11. Definitions-Puzzle */
   reg({
-    id: 'defpuzzle', name: 'Definitions-Puzzle', short: 'Definition zusammensetzen', c: ['#fde68a', '#d97706'], par: 70,
+    id: 'defpuzzle', cat: 'memo', name: 'Definitions-Puzzle', short: 'Definition zusammensetzen', c: ['#fde68a', '#d97706'], par: 70,
     how: 'Setze die Definition aus den Puzzleteilen zusammen: Tippe die Teile in der richtigen Reihenfolge an. Ein Tipp auf ein gelegtes Teil nimmt es wieder heraus.',
     make: function (b, x) {
       var L = x.level, n = [2, 2, 3][L - 1], list = U.shuffle(DEFS.slice()).slice(0, n), k = 0, D, parts, built;
@@ -1347,7 +1446,7 @@
 
   /* 12. Lückentext */
   reg({
-    id: 'luecke', name: 'Lückentext', short: 'Schlüsselwörter einsetzen', c: ['#bef264', '#4d7c0f'], par: 60,
+    id: 'luecke', cat: 'memo', name: 'Lückentext', short: 'Schlüsselwörter einsetzen', c: ['#bef264', '#4d7c0f'], par: 60,
     how: 'In den Definitionen fehlen Schlüsselwörter. Ziehe das passende Wort in jede Lücke (oder Wort antippen, dann Lücke antippen). Nicht jedes Wort wird gebraucht!',
     make: function (b, x) {
       var L = x.level, n = [2, 2, 3][L - 1], list = U.shuffle(DEFS.slice()).slice(0, n), k = 0, D, gaps, left;
@@ -1433,7 +1532,7 @@
     { q: 'Teilpläne der Personalplanung', i: ['Personalbedarfsplanung', 'Personalbeschaffungsplanung', 'Personalabbauplanung', 'Personaleinsatzplanung', 'Personalentwicklungsplanung'], d: ['Personalkostenplanung', 'Personalmarketingplanung'] }
   ];
   reg({
-    id: 'liste', name: 'Aufzählungen merken', short: 'Alle Punkte einer Liste', c: ['#f0abfc', '#9333ea'], par: 60,
+    id: 'liste', cat: 'memo', name: 'Aufzählungen merken', short: 'Alle Punkte einer Liste', c: ['#f0abfc', '#9333ea'], par: 60,
     how: function (l) { return 'Wie viele Punkte hat die Liste? Tippe alle richtigen an – Vorsicht, es sind falsche dabei.' + (l === 1 ? ' Die Anfangsbuchstaben helfen dir.' : ''); },
     make: function (b, x) {
       var L = x.level, n = [2, 2, 3][L - 1];
