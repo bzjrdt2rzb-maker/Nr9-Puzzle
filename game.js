@@ -113,7 +113,9 @@
     bwldet: { n: 4, name: 'Details-Runde', sub: 'alles aus den Folien', set: 'bwl', only: ['detmix', 'dettf'] },
     bwldetinf: { n: Infinity, name: 'Details endlos', sub: 'bis du aufhörst', set: 'bwl', only: ['detmix', 'dettf'] },
     bwlgl: { n: 6, name: 'Begriffe-Runde', sub: 'Fachbegriffe, Definitionen, Abkürzungen', set: 'bwl', only: ['glkarte', 'glwahl', 'glpaare', 'abk'] },
-    bwlglinf: { n: Infinity, name: 'Begriffe endlos', sub: 'bis du aufhörst', set: 'bwl', only: ['glkarte', 'glwahl', 'glpaare', 'abk'] }
+    bwlglinf: { n: Infinity, name: 'Begriffe endlos', sub: 'bis du aufhörst', set: 'bwl', only: ['glkarte', 'glwahl', 'glpaare', 'abk'] },
+    bwlwrap: { n: 4, name: 'Probeklausur', sub: 'alle vier Aufgabentypen', set: 'bwl', only: ['wrbeg', 'wrerkl', 'wrfall', 'wrrech'] },
+    bwlwrapinf: { n: Infinity, name: 'Probeklausur endlos', sub: 'bis du aufhörst', set: 'bwl', only: ['wrbeg', 'wrfall', 'wrrech', 'wrerkl'] }
   };
   var run = null;      // laufende Rallye
   var cur = null;      // laufendes Minispiel {game, ctx, t0, level}
@@ -455,6 +457,7 @@
     $('#memoGallery').innerHTML = galleryHtml(inSet('bwl').filter(function (g) { return g.cat === 'memo'; }));
     $('#detGallery').innerHTML = galleryHtml(inSet('bwl').filter(function (g) { return g.cat === 'detail'; }));
     $('#glGallery').innerHTML = galleryHtml(inSet('bwl').filter(function (g) { return g.cat === 'begriffe'; }));
+    if ($('#wrapGallery')) $('#wrapGallery').innerHTML = galleryHtml(inSet('bwl').filter(function (g) { return g.cat === 'wrap'; }));
     (RR.onMenu || []).forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
     renderStats();
     setTab(store.d.tab || 'spiele', true); setBcat(store.d.bcat || 'klausur', true);
@@ -469,7 +472,7 @@
     if (store.d.tab !== t) { store.d.tab = t; store.save(); }
     if (!quiet && history.replaceState) history.replaceState(null, '', '#' + t);
   }
-  var BCATS = ['klausur', 'memo', 'detail', 'begriffe'], HASHCAT = { auswendiglernen: 'memo', details: 'detail', begriffe: 'begriffe', klausur: 'klausur' };
+  var BCATS = ['klausur', 'wrap', 'memo', 'detail', 'begriffe'], HASHCAT = { auswendiglernen: 'memo', details: 'detail', begriffe: 'begriffe', klausur: 'klausur', probeklausur: 'wrap', wrapup: 'wrap' };
   function setBcat(c) {
     if (BCATS.indexOf(c) < 0) c = 'klausur';
     $$('[data-bcat]').forEach(function (b) { var on = b.dataset.bcat === c; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });

@@ -1812,5 +1812,5 @@
     X: 'Nicht in die Bilanz: Stromgrößen der GuV (Umsatz, Löhne, Abschreibungen) und alles, was dem Unternehmen am Stichtag nicht gehört.'
   };
 
-  RR._bwl = { reg: reg, dnd: dnd, zoneAttrs: zoneAttrs, qBtn: qBtn, info: info, nextBtn: nextBtn, wrong: wrong, bsp: bsp, fxHtml: fxHtml, FACTS: FACTS, LIST_W: LIST_W, FORMS: FORMS, RULES: RULES, DEFS: DEFS, LISTS: LISTS, FX: FX, FX_OF: FX_OF, TERM_BSP: TERM_BSP, DEF_BSP: DEF_BSP, LIST_X: LIST_X, SEQ_X: SEQ_X, RF_X: RF_X, TERMS: TERMS, SEQS: SEQS, RF: RF, TASKS: TASKS };
+  RR._bwl = { calculator: calculator, parseNum: parseNum, reg: reg, dnd: dnd, zoneAttrs: zoneAttrs, qBtn: qBtn, info: info, nextBtn: nextBtn, wrong: wrong, bsp: bsp, fxHtml: fxHtml, FACTS: FACTS, LIST_W: LIST_W, FORMS: FORMS, RULES: RULES, DEFS: DEFS, LISTS: LISTS, FX: FX, FX_OF: FX_OF, TERM_BSP: TERM_BSP, DEF_BSP: DEF_BSP, LIST_X: LIST_X, SEQ_X: SEQ_X, RF_X: RF_X, TERMS: TERMS, SEQS: SEQS, RF: RF, TASKS: TASKS };
 })();

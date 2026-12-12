@@ -93,10 +93,7 @@
   };
 
   /* ---------- Fragenpool ---------- */
-  var ABKQ = D.A.map(function (a) {
-    var same = D.A.filter(function (o) { return o !== a && o[1] !== a[1]; });
-    return { abk: a, kap: a[3] };
-  });
+
   /* Falsche Antwortmöglichkeiten mit denselben Anfangsbuchstaben (D.AF) */
   function fakesOf(a) {
     var f = (D.AF && D.AF[a[0]]) || [];
@@ -110,14 +107,14 @@
   function qid(q) { return hash(q[3]); }
   function pool(mode) {
     var f = st.f, list = D.Q.slice();
-    if (mode === 'mix') list = list.concat(ABKQ.map(function (x) { return abkQuestion(x.abk); }));
+    if (mode === 'mix') list = list.concat(D.A.map(abkQuestion));
     if (mode === 'tf') list = list.filter(function (q) { return typeof q[4] === 'boolean'; });
     var a = list.filter(function (q) { return (f.k === 'alle' || q[0] === f.k) && (!f.w || q[1] > 0); });
     if (a.length < 4) a = list.filter(function (q) { return f.k === 'alle' || q[0] === f.k; });
     if (a.length < 4) a = list;
     return a;
   }
-  function flagHtml(fl) { return fl === 1 ? '<span class="dflag bang" title="Folie mit rotem Ausrufezeichen">! Folie</span>' : fl === 2 ? '<span class="dflag hand" title="Handschriftliche Notiz des Dozenten">✍ Dozent</span>' : ''; }
+  function flagHtml(fl) { return fl === 1 ? '<span class="dflag bang" title="Folie mit rotem Ausrufezeichen">! Folie</span>' : fl === 2 ? '<span class="dflag hand" title="Handschriftliche Notiz des Dozenten">✍ Dozent</span>' : fl === 3 ? '<span class="dflag wu" title="Aus dem Wrap-Up der Vorlesung (so kommt es in der Klausur)">Wrap-Up</span>' : ''; }
   function topicOf(q) { return q[2] && D.T[q[2]] ? [q[2]] : topicsFor(q[3] + ' ' + (Array.isArray(q[4]) ? q[4][0] : '') + ' ' + q[5], 3); }
 
   /* =====================================================================
@@ -387,7 +384,7 @@
     var f = which === 'det' ? st.f : st.gf;
     return '<div class="dfilter"><label class="dsel"><span>Kapitel</span><select data-dfk="' + which + '"><option value="alle">Alle Kapitel</option>' +
       D.KAP.map(function (k) { return '<option value="' + k[0] + '"' + (f.k === k[0] ? ' selected' : '') + '>' + esc(k[1]) + '</option>'; }).join('') + '</select></label>' +
-      '<button type="button" class="dtog" role="switch" aria-checked="' + (f.w ? 'true' : 'false') + '" data-dfw="' + which + '"><span class="dot" aria-hidden="true"></span>Nur „!“-Folien &amp; Dozenten-Notizen</button>' +
+      '<button type="button" class="dtog" role="switch" aria-checked="' + (f.w ? 'true' : 'false') + '" data-dfw="' + which + '"><span class="dot" aria-hidden="true"></span>Nur „!“-Folien, Dozenten-Notizen &amp; Wrap-Up</button>' +
       '<p class="dprog" data-dprog="' + which + '"></p></div>';
   }
   function progress(which) {
