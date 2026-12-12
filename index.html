@@ -11,12 +11,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Rallye">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <!-- Symbole (24er-Raster, 2px Strich, currentColor) -->
@@ -69,6 +69,8 @@
     <symbol id="g-fireflies" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="3" ry="5"/><path d="M9.5 11C7 8 4 8 3 10s2 4 6.5 3M14.5 11C17 8 20 8 21 10s-2 4-6.5 3M10 6l-1-3M14 6l1-3"/><path d="M12 16v2"/></symbol>
     <symbol id="g-balance" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M4 7h16"/><path d="M4 7 2 13a2.5 2.5 0 0 0 4 0ZM20 7l-2 6a2.5 2.5 0 0 0 4 0Z"/></symbol>
     <!-- BWL-Lernspiele -->
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3"/><rect x="8" y="5.5" width="8" height="4" rx="1"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01M8.5 19h.01M12 19h.01"/><path d="M15.5 16.5V19"/></symbol>
     <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9.5 12 5l10 4.5-10 4.5Z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9.5V15"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
     <symbol id="g-ungewiss" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 4v16M15 4v16"/><path d="m16.5 14 1.3 1.3 2.2-2.6"/></symbol>
@@ -81,6 +83,23 @@
     <symbol id="g-rechnen" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><rect x="8" y="6" width="8" height="3.5" rx="1"/><path d="M8.5 13h1M12 13h1M15 13h.5M8.5 16.5h1M12 16.5h1M15 16.5h.5"/></symbol>
     <symbol id="g-formel" viewBox="0 0 24 24"><path d="M4 18c2 0 2.5-1.5 3-4l1.2-6c.5-2.5 1-4 3-4"/><path d="M5 9h6"/><path d="m14 10 6 7M20 10l-6 7"/></symbol>
     <symbol id="g-fakten" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="m8 9 2 2 4-4"/><path d="m8 15 4 4M12 15l-4 4"/><path d="M15.5 16.5h1.5"/></symbol>
+    <symbol id="g-defpuzzle" viewBox="0 0 24 24"><path d="M4 5h6v2.2a1.8 1.8 0 1 0 0 3.6V13H4Z"/><path d="M12 5h8v8h-2.2a1.8 1.8 0 1 1-3.6 0H12Z"/><path d="M4 16h16M4 19.5h10"/></symbol>
+    <symbol id="g-schaubild" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="3" y="16" width="6" height="5" rx="1.2"/><rect x="15" y="16" width="6" height="5" rx="1.2" stroke-dasharray="2 1.6"/><path d="M12 8v4M6 16v-2h12v2"/></symbol>
+    <symbol id="g-luecke" viewBox="0 0 24 24"><path d="M3 6h5M16 6h5M3 12h3M14 12h7M3 18h10"/><rect x="9.5" y="3.5" width="5" height="5" rx="1.2" stroke-dasharray="2 1.6"/><rect x="7.5" y="9.5" width="5" height="5" rx="1.2" stroke-dasharray="2 1.6"/><path d="M17 16.5l1.5 1.5 3-3"/></symbol>
+    <symbol id="g-liste" viewBox="0 0 24 24"><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="18" r="1.4"/><path d="M9 6h11M9 12h11M9 18h6"/><path d="m16.5 18 1.6 1.6 3.4-3.4"/></symbol>
+    <symbol id="g-wrprobe" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 11h6M9 14h4"/><circle cx="16.5" cy="17.5" r="3.5" fill="none"/><path d="M16.5 16v1.6l1 .8"/></symbol>
+    <symbol id="g-wrbeg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m6.5 9 2 2 3.5-4"/><path d="m7 14.5 3 3M10 14.5l-3 3"/><path d="M14 8.5h4M14 16h4"/></symbol>
+    <symbol id="g-wrerkl" viewBox="0 0 24 24"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3.5V15H4z"/><path d="M7.5 8.5h6M7.5 11.5h4"/><path d="m16.5 19.5 4-4 1 1-4 4h-1z"/></symbol>
+    <symbol id="g-wrfall" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M3 12.5h18"/><path d="M11 12.5v2h2v-2"/></symbol>
+    <symbol id="g-wrrech" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><rect x="7.5" y="5" width="9" height="4" rx="1"/><path d="M8.5 12.5h.01M12 12.5h.01M15.5 12.5h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5v3M8.5 18.5h.01M12 18.5h.01"/></symbol>
+    <symbol id="g-detmix" viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="10" rx="2"/><path d="M6 8h7M6 11h4"/><circle cx="16.5" cy="15.5" r="3.5"/><path d="m19 18 2.5 2.5"/><path d="M8 17v3M5.5 20h5"/></symbol>
+    <symbol id="g-dettf" viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><path d="m5 12 1.6 1.6L9 10.6"/><path d="m15 10 4 4M19 10l-4 4"/></symbol>
+    <symbol id="g-glkarte" viewBox="0 0 24 24"><rect x="6" y="3" width="14" height="10" rx="2"/><path d="M4 7v10a2 2 0 0 0 2 2h12"/><path d="M10 7h6M10 10h4"/><path d="M8 16.5h3"/></symbol>
+    <symbol id="g-glwahl" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1.6"/><rect x="3" y="11" width="8" height="4" rx="1.4"/><rect x="13" y="11" width="8" height="4" rx="1.4"/><rect x="3" y="17" width="8" height="4" rx="1.4"/><rect x="13" y="17" width="8" height="4" rx="1.4"/><path d="m15 13 1.2 1 2-2"/></symbol>
+    <symbol id="g-glpaare" viewBox="0 0 24 24"><rect x="2.5" y="4" width="6" height="4" rx="1.2"/><rect x="2.5" y="16" width="6" height="4" rx="1.2"/><rect x="15.5" y="4" width="6" height="4" rx="1.2"/><rect x="15.5" y="16" width="6" height="4" rx="1.2"/><path d="M8.5 6c4 0 3 12 7 12M8.5 18c4 0 3-12 7-12"/></symbol>
+    <symbol id="g-abk" viewBox="0 0 24 24"><path d="M3 15 6 6l3 9M4 12h4"/><path d="M11 15V6h2.6a2.2 2.2 0 0 1 0 4.4H11h3a2.3 2.3 0 0 1 0 4.6Z"/><path d="M20.5 7.2A3.4 3.4 0 0 0 18 6c-2 0-3 1.8-3 4.5S16 15 18 15a3.4 3.4 0 0 0 2.5-1.2"/><path d="M3 19.5h18"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6v.5"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 7h8M8 10.5h6"/></symbol>
     <symbol id="g-path" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h6a3 3 0 0 1 0 6h-2a3 3 0 0 0 0 6h6"/></symbol>
   </svg>
 
@@ -114,11 +133,16 @@
         </svg>
       </div>
       <h1 class="title">Rätsel<span>-Rallye</span></h1>
-      <p class="lead"><b id="gameCount">20</b> verschiedene Minispiele, zufällig hintereinander. Jedes Rätsel wird neu erzeugt – keine Runde ist wie die andere. Neu: <a href="#h-bwl">BWL-Klausurtraining</a>.</p>
+      <p class="lead"><b id="gameCount">20</b> verschiedene Minispiele, zufällig hintereinander. Jedes Rätsel wird neu erzeugt – keine Runde ist wie die andere. Neu: <a href="#bwl" data-goto="bwl">BWL-Klausurtraining</a> mit Auswendiglern-Spielen.</p>
     </header>
 
+    <nav class="tabs" role="tablist" aria-label="Bereich wählen">
+      <button type="button" role="tab" id="tab-spiele" aria-controls="pane-spiele" data-tab="spiele"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Spiele</span></button>
+      <button type="button" role="tab" id="tab-bwl" aria-controls="pane-bwl" data-tab="bwl"><svg class="i" aria-hidden="true"><use href="#i-cap"/></svg><span>BWL</span></button>
+      <button type="button" role="tab" id="tab-anderes" aria-controls="pane-anderes" data-tab="anderes"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg><span>Anderes</span></button>
+    </nav>
     <main>
-      <section class="bwl" aria-labelledby="h-bwl">
+      <section class="bwl" id="pane-bwl" role="tabpanel" aria-labelledby="tab-bwl" data-pane="bwl">
         <div class="bwl-head">
           <span class="bwl-badge" aria-hidden="true"><svg class="i"><use href="#i-cap"/></svg></span>
           <div>
@@ -126,6 +150,14 @@
             <p class="note">Einführung in die BWL (DHBW Mannheim, WiSe 2026): Spiele statt Karteikarten. Jede Aufgabe wird neu erzeugt. Fehler kosten Punkte und landen am Ende in deiner Liste <b>„Zum Wiederholen“</b>.</p>
           </div>
         </div>
+        <div class="seg bwl-cat" role="tablist" aria-label="BWL-Kategorie">
+          <button type="button" role="tab" id="bcat-klausur" aria-controls="bpane-klausur" data-bcat="klausur"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Klausur</button>
+          <button type="button" role="tab" id="bcat-wrap" aria-controls="bpane-wrap" data-bcat="wrap"><svg class="i" aria-hidden="true"><use href="#g-wrfall"/></svg>Probeklausur</button>
+          <button type="button" role="tab" id="bcat-memo" aria-controls="bpane-memo" data-bcat="memo"><svg class="i" aria-hidden="true"><use href="#i-bulb"/></svg>Auswendig</button>
+          <button type="button" role="tab" id="bcat-detail" aria-controls="bpane-detail" data-bcat="detail"><svg class="i" aria-hidden="true"><use href="#g-detmix"/></svg>Details</button>
+          <button type="button" role="tab" id="bcat-begriffe" aria-controls="bpane-begriffe" data-bcat="begriffe"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Begriffe</button>
+        </div>
+        <div id="bpane-klausur" role="tabpanel" aria-labelledby="bcat-klausur" data-bpane="klausur">
         <div class="mode-grid">
           <button class="mode featured" type="button" data-mode="bwlfocus" style="--c1:#ffe08a;--c2:#f59e0b">
             <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg></span>
@@ -154,8 +186,104 @@
           </div>
         </div>
         <ul id="bwlGallery" class="gallery"></ul>
+        </div>
+        <div id="bpane-wrap" role="tabpanel" aria-labelledby="bcat-wrap" data-bpane="wrap" hidden>
+          <p class="note">Aufgaben <b>im Format der Klausur</b>, nach dem Wrap-Up der Vorlesung: richtig/falsch mit Begründung, „Erklären Sie …“, Mini-Case-Studies und Rechenaufgaben. Zuerst kommen die <b>Originalaufgaben</b> aus dem Wrap-Up, danach ähnliche Aufgaben zu allen Inhalten.</p>
+          <div id="wrapInfo"></div>
+          <div class="mode-grid">
+            <button class="mode featured" type="button" data-mode="bwlexam" style="--c1:#c4b5fd;--c2:#6d28d9">
+              <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#g-wrprobe"/></svg></span>
+              <span class="m-name">Probeklausur 70 Minuten</span><span class="m-sub">70 Punkte wie in der echten Klausur · jedes Mal neu zusammengestellt</span><span class="best"></span>
+            </button>
+            <button class="mode" type="button" data-mode="bwlwrap" style="--c1:#a5b4fc;--c2:#4338ca">
+              <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#g-wrfall"/></svg></span>
+              <span class="m-name">Kurze Probe-Runde</span><span class="m-sub">je ein Block der vier Aufgabentypen</span><span class="best"></span>
+            </button>
+            <button class="mode" type="button" data-mode="bwlwrapinf" style="--c1:#fca5a5;--c2:#b91c1c">
+              <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></span>
+              <span class="m-name">Probeklausur endlos</span><span class="m-sub">so lange du willst</span><span class="best"></span>
+            </button>
+          </div>
+          <div class="sec-head bwl-practice">
+            <h3 class="sec-title">Einzeln üben</h3>
+            <div class="seg" role="radiogroup" aria-label="Schwierigkeit">
+              <button type="button" role="radio" aria-checked="true" data-plevel="1">Leicht</button>
+              <button type="button" role="radio" aria-checked="false" data-plevel="2">Mittel</button>
+              <button type="button" role="radio" aria-checked="false" data-plevel="3">Schwer</button>
+            </div>
+          </div>
+          <ul id="wrapGallery" class="gallery"></ul>
+        </div>
+        <div id="bpane-memo" role="tabpanel" aria-labelledby="bcat-memo" data-bpane="memo" hidden>
+          <p class="note">Definitionen, Schlüsselwörter, Aufzählungen und Schaubilder aus der Vorlesung einprägen. Neues siehst du zuerst in Ruhe mit Erklärung, danach setzt du es selbst zusammen.</p>
+          <div class="mode-grid">
+            <button class="mode featured" type="button" data-mode="bwlmemo" style="--c1:#fde68a;--c2:#d97706">
+              <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-bulb"/></svg></span>
+              <span class="m-name">Auswendiglern-Runde</span><span class="m-sub">6 gemischte Aufgaben</span><span class="best"></span>
+            </button>
+            <button class="mode" type="button" data-mode="bwlmemoinf" style="--c1:#f0abfc;--c2:#9333ea">
+              <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></span>
+              <span class="m-name">Auswendiglernen endlos</span><span class="m-sub">so lange du willst</span><span class="best"></span>
+            </button>
+          </div>
+          <div class="sec-head bwl-practice">
+            <h3 class="sec-title">Einzeln üben</h3>
+            <div class="seg" role="radiogroup" aria-label="Schwierigkeit">
+              <button type="button" role="radio" aria-checked="true" data-plevel="1">Leicht</button>
+              <button type="button" role="radio" aria-checked="false" data-plevel="2">Mittel</button>
+              <button type="button" role="radio" aria-checked="false" data-plevel="3">Schwer</button>
+            </div>
+          </div>
+          <ul id="memoGallery" class="gallery"></ul>
+        </div>
+        <div id="bpane-detail" role="tabpanel" aria-labelledby="bcat-detail" data-bpane="detail" hidden>
+          <p class="note">Hier wird <b>alles aus den Folien</b> abgefragt – über 300 Fragen und Aussagen aus allen Kapiteln. Folien mit rotem <b>„!“</b> und handschriftliche Notizen des Dozenten sind markiert. Der <b>„?“-Knopf</b> erklärt jedes Thema ausführlich, auch ohne Vorwissen. Was du noch nicht sicher kannst, kommt zuerst dran.</p>
+          <div id="detFilter"></div>
+          <div class="mode-grid">
+            <button class="mode featured" type="button" data-mode="bwldet" style="--c1:#fda4af;--c2:#be123c">
+              <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#g-detmix"/></svg></span>
+              <span class="m-name">Details-Runde</span><span class="m-sub">4 Fragenblöcke, wird schwerer</span><span class="best"></span>
+            </button>
+            <button class="mode" type="button" data-mode="bwldetinf" style="--c1:#93c5fd;--c2:#1d4ed8">
+              <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></span>
+              <span class="m-name">Details endlos</span><span class="m-sub">so lange du willst</span><span class="best"></span>
+            </button>
+          </div>
+          <div class="sec-head bwl-practice">
+            <h3 class="sec-title">Einzeln üben</h3>
+            <div class="seg" role="radiogroup" aria-label="Schwierigkeit">
+              <button type="button" role="radio" aria-checked="true" data-plevel="1">Leicht</button>
+              <button type="button" role="radio" aria-checked="false" data-plevel="2">Mittel</button>
+              <button type="button" role="radio" aria-checked="false" data-plevel="3">Schwer</button>
+            </div>
+          </div>
+          <ul id="detGallery" class="gallery"></ul>
+        </div>
+        <div id="bpane-begriffe" role="tabpanel" aria-labelledby="bcat-begriffe" data-bpane="begriffe" hidden>
+          <p class="note"><b>Fachbegriffe &amp; Definitionen</b> aus den Folien (rund 280) und <b>Abkürzungen mit ihrer Langform</b> (z. B. GmbH = Gesellschaft mit beschränkter Haftung). Karteikarten, Auswahl, Zuordnen und Abkürzungen ausschreiben – jeweils mit Beispiel und „?“-Erklärung.</p>
+          <div id="glFilter"></div>
+          <div class="mode-grid">
+            <button class="mode featured" type="button" data-mode="bwlgl" style="--c1:#fcd34d;--c2:#b45309">
+              <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></span>
+              <span class="m-name">Begriffe-Runde</span><span class="m-sub">6 gemischte Aufgaben</span><span class="best"></span>
+            </button>
+            <button class="mode" type="button" data-mode="bwlglinf" style="--c1:#6ee7b7;--c2:#047857">
+              <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></span>
+              <span class="m-name">Begriffe endlos</span><span class="m-sub">so lange du willst</span><span class="best"></span>
+            </button>
+          </div>
+          <div class="sec-head bwl-practice">
+            <h3 class="sec-title">Einzeln üben</h3>
+            <div class="seg" role="radiogroup" aria-label="Schwierigkeit">
+              <button type="button" role="radio" aria-checked="true" data-plevel="1">Leicht</button>
+              <button type="button" role="radio" aria-checked="false" data-plevel="2">Mittel</button>
+              <button type="button" role="radio" aria-checked="false" data-plevel="3">Schwer</button>
+            </div>
+          </div>
+          <ul id="glGallery" class="gallery"></ul>
+        </div>
       </section>
-
+      <div id="pane-spiele" role="tabpanel" aria-labelledby="tab-spiele" data-pane="spiele">
       <section class="modes" aria-labelledby="h-modes">
         <h2 id="h-modes" class="sec-title">Rallye starten</h2>
         <div class="mode-grid">
@@ -189,6 +317,33 @@
           </div>
         </div>
         <ul id="gallery" class="gallery"></ul>
+      </section>
+      </div>
+      <section class="other" id="pane-anderes" role="tabpanel" aria-labelledby="tab-anderes" data-pane="anderes">
+        <h2 class="sec-title">Anderes</h2>
+        <div class="other-grid">
+          <article class="ocard">
+            <h3><svg class="i" aria-hidden="true"><use href="#i-trophy"/></svg>Deine Statistik</h3>
+            <dl class="stats" id="stats"></dl>
+          </article>
+          <article class="ocard">
+            <h3><svg class="i" aria-hidden="true"><use href="#i-sound"/></svg>Einstellungen</h3>
+            <p>Ton und Animationen gelten für alle Spiele und werden gespeichert.</p>
+            <div class="row">
+              <button class="btn ghost small" type="button" data-toggle="sound"><svg class="i" aria-hidden="true"><use href="#i-sound"/></svg><span class="lbl">Ton an</span></button>
+              <button class="btn ghost small" type="button" data-toggle="motion"><svg class="i" aria-hidden="true"><use href="#i-motion"/></svg><span class="lbl">Animationen an</span></button>
+            </div>
+          </article>
+          <article class="ocard">
+            <h3><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>Mehr Spiele</h3>
+            <p>Noch mehr Spiele findest du in der Spielesammlung.</p>
+            <div class="row"><a class="btn ghost small collection-link" href="https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlung/"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg><span>Zur Spielesammlung</span></a></div>
+          </article>
+          <article class="ocard">
+            <h3><svg class="i" aria-hidden="true"><use href="#i-star"/></svg>Als App nutzen</h3>
+            <p>Auf dem Handy im Browser <b>Teilen → „Zum Home-Bildschirm“</b> wählen. Dann startet die Rätsel-Rallye wie eine App mit eigenem Icon – auch im Vollbild.</p>
+          </article>
+        </div>
       </section>
     </main>
     <footer class="foot">
@@ -231,6 +386,8 @@
     <footer class="actionbar">
       <button id="btnReroll" class="btn ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg><span>Neu mischen</span></button>
       <button id="btnEnd" class="btn ghost" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg><span>Beenden</span></button>
+      <button id="btnHelp" class="btn ghost" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-help"/></svg><span>Erklär mir das</span></button>
+      <button id="btnSolve" class="btn ghost" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-bulb"/></svg><span>Lösung zeigen</span></button>
       <button id="btnSkip" class="btn ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-skip"/></svg><span>Überspringen</span></button>
     </footer>
   </div>
@@ -239,8 +396,19 @@
     <div id="ovBox" class="ov-box"></div>
   </div>
 
-  <script src="game.js" defer></script>
-  <script src="games.js" defer></script>
-  <script src="bwl.js" defer></script>
+  <script src="game.js?v=12" defer></script>
+  <script src="games.js?v=12" defer></script>
+  <script src="bwl.js?v=12" defer></script>
+  <script src="bwl-themen.js?v=12" defer></script>
+  <script src="bwl-themen2.js?v=12" defer></script>
+  <script src="bwl-themen3.js?v=12" defer></script>
+  <script src="bwl-themen4.js?v=12" defer></script>
+  <script src="bwl-fragen.js?v=12" defer></script>
+  <script src="bwl-begriffe.js?v=12" defer></script>
+  <script src="bwl-details.js?v=12" defer></script>
+  <script src="bwl-schaubild.js?v=12" defer></script>
+  <script src="bwl-wrapup-daten.js?v=12" defer></script>
+  <script src="bwl-wrapup-faelle.js?v=12" defer></script>
+  <script src="bwl-wrapup.js?v=12" defer></script>
 </body>
 </html>

@@ -1,18 +1,72 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App-Icon: Die Bilanz-Waage. Links Münzen (Aktiva), rechts ein Puzzleteil (Passiva / Rätsel-Rallye),
+       oben der Doktorhut, unten „A = P“ – Aktiva = Passiva muss immer gleich sein. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1f63"/><stop offset="1" stop-color="#0b0a24"/></linearGradient>
-    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#ff7a3d"/></linearGradient>
-    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff5e3"/><stop offset="1" stop-color="#14a89a"/></linearGradient>
-    <linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3d1"/><stop offset="1" stop-color="#e0407e"/></linearGradient>
-    <linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9b6ff"/><stop offset="1" stop-color="#6d43e0"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#3a2a86"/><stop offset=".55" stop-color="#1c1650"/><stop offset="1" stop-color="#0b0a24"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="#ffd166" stop-opacity=".35"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a0"/><stop offset=".5" stop-color="#fbc531"/><stop offset="1" stop-color="#c47a12"/></linearGradient>
+    <linearGradient id="goldH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c47a12"/><stop offset=".5" stop-color="#ffe08a"/><stop offset="1" stop-color="#c47a12"/></linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8fff2"/><stop offset=".5" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0b7a70"/></linearGradient>
+    <linearGradient id="pan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d1"/><stop offset="1" stop-color="#b8306a"/></linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d5bd0"/><stop offset="1" stop-color="#2a1f63"/></linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="72" y="72" width="168" height="168" rx="44" fill="url(#a)"/><rect x="72" y="72" width="168" height="76" rx="44" fill="#fff" opacity=".25"/>
-  <path d="M156 104a34 34 0 0 0-20.4 61.2c3.8 3.4 6 7.6 6 12.2h28.8c0-4.6 2.2-8.8 6-12.2A34 34 0 0 0 156 104Z" fill="#fff"/><rect x="141" y="186" width="30" height="12" rx="6" fill="#fff"/>
-  <rect x="272" y="72" width="168" height="168" rx="44" fill="url(#b)"/><rect x="272" y="72" width="168" height="76" rx="44" fill="#fff" opacity=".25"/>
-  <g fill="#fff"><rect x="298" y="98" width="52" height="52" rx="12"/><rect x="362" y="98" width="52" height="52" rx="12"/><rect x="298" y="162" width="52" height="52" rx="12"/></g>
-  <rect x="72" y="272" width="168" height="168" rx="44" fill="url(#c)"/><rect x="72" y="272" width="168" height="76" rx="44" fill="#fff" opacity=".25"/>
-  <path d="M100 340h36a18 18 0 0 1 18 18v56M154 358h58" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/><circle cx="154" cy="358" r="16" fill="#fff"/>
-  <rect x="272" y="272" width="168" height="168" rx="44" fill="url(#d)"/><rect x="272" y="272" width="168" height="76" rx="44" fill="#fff" opacity=".25"/>
-  <path d="M356 300l14.4 29.2 32.2 4.7-23.3 22.7 5.5 32.1L356 373.5l-28.8 15.2 5.5-32.1-23.3-22.7 32.2-4.7Z" fill="#fff"/>
+  <circle cx="256" cy="230" r="230" fill="url(#glow)"/>
+  <!-- Sterne -->
+  <g fill="#fff">
+    <path d="M70 120l5 12 12 5-12 5-5 12-5-12-12-5 12-5z" opacity=".7"/>
+    <path d="M440 96l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" opacity=".55"/>
+    <circle cx="420" cy="190" r="4" opacity=".5"/><circle cx="96" cy="210" r="3" opacity=".45"/><circle cx="380" cy="60" r="3" opacity=".4"/>
+  </g>
+
+  <!-- Säule und Sockel -->
+  <rect x="242" y="150" width="28" height="252" rx="10" fill="url(#goldH)"/>
+  <path d="M176 446c0-26 36-44 80-44s80 18 80 44z" fill="url(#gold)" stroke="#7a4a0a" stroke-width="5"/>
+  <rect x="150" y="440" width="212" height="26" rx="13" fill="url(#goldH)" stroke="#7a4a0a" stroke-width="5"/>
+  <text x="256" y="438" text-anchor="middle" font-family="Fredoka, Nunito, Arial Rounded MT Bold, Arial, sans-serif" font-weight="700" font-size="30" fill="#5a3205">A = P</text>
+
+  <!-- Waagebalken -->
+  <rect x="84" y="166" width="344" height="20" rx="10" fill="url(#goldH)" stroke="#7a4a0a" stroke-width="5"/>
+  <circle cx="256" cy="176" r="20" fill="url(#gold)" stroke="#7a4a0a" stroke-width="5"/>
+  <circle cx="256" cy="176" r="7" fill="#7a4a0a"/>
+
+  <!-- Schnüre -->
+  <g stroke="#ffe08a" stroke-width="4" stroke-linecap="round" opacity=".9">
+    <path d="M100 186 62 300M100 186l38 114"/>
+    <path d="M412 186l-38 114M412 186l38 114"/>
+  </g>
+  <circle cx="100" cy="186" r="9" fill="url(#gold)" stroke="#7a4a0a" stroke-width="4"/>
+  <circle cx="412" cy="186" r="9" fill="url(#gold)" stroke="#7a4a0a" stroke-width="4"/>
+
+  <!-- Linke Schale: Münzstapel (Aktiva) -->
+  <g stroke="#7a4a0a" stroke-width="4">
+    <ellipse cx="100" cy="286" rx="34" ry="10" fill="#c47a12"/>
+    <rect x="66" y="272" width="68" height="14" fill="url(#goldH)" stroke="none"/>
+    <ellipse cx="100" cy="272" rx="34" ry="10" fill="url(#gold)"/>
+    <rect x="70" y="252" width="68" height="14" fill="url(#goldH)" stroke="none"/>
+    <ellipse cx="104" cy="266" rx="34" ry="10" fill="#c47a12" stroke="none"/>
+    <ellipse cx="104" cy="252" rx="34" ry="10" fill="url(#gold)"/>
+    <rect x="64" y="232" width="68" height="14" fill="url(#goldH)" stroke="none"/>
+    <ellipse cx="98" cy="246" rx="34" ry="10" fill="#c47a12" stroke="none"/>
+    <ellipse cx="98" cy="232" rx="34" ry="10" fill="url(#gold)"/>
+  </g>
+  <text x="98" y="240" text-anchor="middle" font-family="Fredoka, Nunito, Arial, sans-serif" font-weight="700" font-size="20" fill="#7a4a0a">€</text>
+  <path d="M44 300h112c0 30-25 48-56 48s-56-18-56-48z" fill="url(#pan)" stroke="#6b1240" stroke-width="5"/>
+  <path d="M60 308h80" stroke="#fff" stroke-opacity=".45" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Rechte Schale: Puzzleteil (Passiva / Rätsel) -->
+  <path d="M374 222h16a14 14 0 1 1 28 0h16v26a14 14 0 1 1 0 28v24h-60v-24a14 14 0 1 0 0-28z" transform="translate(4 0)" fill="url(#mint)" stroke="#0b5d57" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M386 236c4-6 10-9 18-9" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M356 300h112c0 30-25 48-56 48s-56-18-56-48z" fill="url(#pan)" stroke="#6b1240" stroke-width="5"/>
+  <path d="M372 308h80" stroke="#fff" stroke-opacity=".45" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Doktorhut oben auf der Waage -->
+  <g transform="translate(256 108)">
+    <path d="M-44 4v26c0 12 20 22 44 22s44-10 44-22V4" fill="url(#cap)" stroke="#120d36" stroke-width="5"/>
+    <path d="M0-34 76 0 0 34-76 0z" fill="url(#cap)" stroke="#120d36" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-40-4 0-22" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>
+    <path d="M0 0 52 14v34" fill="none" stroke="url(#goldH)" stroke-width="6" stroke-linecap="round"/>
+    <path d="M44 46h16l4 22h-24z" fill="url(#gold)" stroke="#7a4a0a" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="0" cy="0" r="7" fill="url(#gold)" stroke="#7a4a0a" stroke-width="3"/>
+  </g>
 </svg>
