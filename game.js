@@ -114,6 +114,7 @@
     bwldetinf: { n: Infinity, name: 'Details endlos', sub: 'bis du aufhörst', set: 'bwl', only: ['detmix', 'dettf'] },
     bwlgl: { n: 6, name: 'Begriffe-Runde', sub: 'Fachbegriffe, Definitionen, Abkürzungen', set: 'bwl', only: ['glkarte', 'glwahl', 'glpaare', 'abk'] },
     bwlglinf: { n: Infinity, name: 'Begriffe endlos', sub: 'bis du aufhörst', set: 'bwl', only: ['glkarte', 'glwahl', 'glpaare', 'abk'] },
+    bwlexam: { n: 1, name: 'Probeklausur 70 Minuten', sub: '70 Punkte, neu zusammengestellt', set: 'bwl', only: ['wrprobe'] },
     bwlwrap: { n: 4, name: 'Probeklausur', sub: 'alle vier Aufgabentypen', set: 'bwl', only: ['wrbeg', 'wrerkl', 'wrfall', 'wrrech'] },
     bwlwrapinf: { n: Infinity, name: 'Probeklausur endlos', sub: 'bis du aufhörst', set: 'bwl', only: ['wrbeg', 'wrfall', 'wrrech', 'wrerkl'] }
   };

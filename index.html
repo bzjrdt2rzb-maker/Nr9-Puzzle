@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <!-- Symbole (24er-Raster, 2px Strich, currentColor) -->
@@ -87,6 +87,7 @@
     <symbol id="g-schaubild" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="3" y="16" width="6" height="5" rx="1.2"/><rect x="15" y="16" width="6" height="5" rx="1.2" stroke-dasharray="2 1.6"/><path d="M12 8v4M6 16v-2h12v2"/></symbol>
     <symbol id="g-luecke" viewBox="0 0 24 24"><path d="M3 6h5M16 6h5M3 12h3M14 12h7M3 18h10"/><rect x="9.5" y="3.5" width="5" height="5" rx="1.2" stroke-dasharray="2 1.6"/><rect x="7.5" y="9.5" width="5" height="5" rx="1.2" stroke-dasharray="2 1.6"/><path d="M17 16.5l1.5 1.5 3-3"/></symbol>
     <symbol id="g-liste" viewBox="0 0 24 24"><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="18" r="1.4"/><path d="M9 6h11M9 12h11M9 18h6"/><path d="m16.5 18 1.6 1.6 3.4-3.4"/></symbol>
+    <symbol id="g-wrprobe" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 11h6M9 14h4"/><circle cx="16.5" cy="17.5" r="3.5" fill="none"/><path d="M16.5 16v1.6l1 .8"/></symbol>
     <symbol id="g-wrbeg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m6.5 9 2 2 3.5-4"/><path d="m7 14.5 3 3M10 14.5l-3 3"/><path d="M14 8.5h4M14 16h4"/></symbol>
     <symbol id="g-wrerkl" viewBox="0 0 24 24"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3.5V15H4z"/><path d="M7.5 8.5h6M7.5 11.5h4"/><path d="m16.5 19.5 4-4 1 1-4 4h-1z"/></symbol>
     <symbol id="g-wrfall" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M3 12.5h18"/><path d="M11 12.5v2h2v-2"/></symbol>
@@ -190,9 +191,13 @@
           <p class="note">Aufgaben <b>im Format der Klausur</b>, nach dem Wrap-Up der Vorlesung: richtig/falsch mit Begründung, „Erklären Sie …“, Mini-Case-Studies und Rechenaufgaben. Zuerst kommen die <b>Originalaufgaben</b> aus dem Wrap-Up, danach ähnliche Aufgaben zu allen Inhalten.</p>
           <div id="wrapInfo"></div>
           <div class="mode-grid">
-            <button class="mode featured" type="button" data-mode="bwlwrap" style="--c1:#a5b4fc;--c2:#4338ca">
+            <button class="mode featured" type="button" data-mode="bwlexam" style="--c1:#c4b5fd;--c2:#6d28d9">
+              <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#g-wrprobe"/></svg></span>
+              <span class="m-name">Probeklausur 70 Minuten</span><span class="m-sub">70 Punkte wie in der echten Klausur · jedes Mal neu zusammengestellt</span><span class="best"></span>
+            </button>
+            <button class="mode" type="button" data-mode="bwlwrap" style="--c1:#a5b4fc;--c2:#4338ca">
               <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#g-wrfall"/></svg></span>
-              <span class="m-name">Probeklausur</span><span class="m-sub">alle vier Aufgabentypen · wird schwerer</span><span class="best"></span>
+              <span class="m-name">Kurze Probe-Runde</span><span class="m-sub">je ein Block der vier Aufgabentypen</span><span class="best"></span>
             </button>
             <button class="mode" type="button" data-mode="bwlwrapinf" style="--c1:#fca5a5;--c2:#b91c1c">
               <span class="m-ico"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></span>
@@ -391,19 +396,19 @@
     <div id="ovBox" class="ov-box"></div>
   </div>
 
-  <script src="game.js?v=11" defer></script>
-  <script src="games.js?v=11" defer></script>
-  <script src="bwl.js?v=11" defer></script>
-  <script src="bwl-themen.js?v=11" defer></script>
-  <script src="bwl-themen2.js?v=11" defer></script>
-  <script src="bwl-themen3.js?v=11" defer></script>
-  <script src="bwl-themen4.js?v=11" defer></script>
-  <script src="bwl-fragen.js?v=11" defer></script>
-  <script src="bwl-begriffe.js?v=11" defer></script>
-  <script src="bwl-details.js?v=11" defer></script>
-  <script src="bwl-schaubild.js?v=11" defer></script>
-  <script src="bwl-wrapup-daten.js?v=11" defer></script>
-  <script src="bwl-wrapup-faelle.js?v=11" defer></script>
-  <script src="bwl-wrapup.js?v=11" defer></script>
+  <script src="game.js?v=12" defer></script>
+  <script src="games.js?v=12" defer></script>
+  <script src="bwl.js?v=12" defer></script>
+  <script src="bwl-themen.js?v=12" defer></script>
+  <script src="bwl-themen2.js?v=12" defer></script>
+  <script src="bwl-themen3.js?v=12" defer></script>
+  <script src="bwl-themen4.js?v=12" defer></script>
+  <script src="bwl-fragen.js?v=12" defer></script>
+  <script src="bwl-begriffe.js?v=12" defer></script>
+  <script src="bwl-details.js?v=12" defer></script>
+  <script src="bwl-schaubild.js?v=12" defer></script>
+  <script src="bwl-wrapup-daten.js?v=12" defer></script>
+  <script src="bwl-wrapup-faelle.js?v=12" defer></script>
+  <script src="bwl-wrapup.js?v=12" defer></script>
 </body>
 </html>

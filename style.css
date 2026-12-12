@@ -1151,3 +1151,16 @@ tr.droprow td.mxv { vertical-align: middle; }
   .wu-tab { font-size: 0.78rem; }
   .wu-tab th, .wu-tab td { padding: 4px 5px; }
 }
+
+.wu-exambar { position: sticky; top: 68px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; border-radius: var(--r-pill); background: rgb(30 22 80 / 0.92); border: 1px solid rgb(196 181 253 / 0.5); box-shadow: var(--sh-1); backdrop-filter: blur(8px); font-weight: 800; font-size: 0.9rem; }
+.wu-clock { display: inline-flex; align-items: center; gap: 6px; font: 600 1.15rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.wu-clock .i { width: 18px; height: 18px; color: #c4b5fd; }
+.wu-clock.low { color: #ffe08a; } .wu-clock.over { color: var(--bad); }
+.wu-prog { color: var(--muted); }
+.wu-score b { color: var(--ok); }
+.wu-big { margin: 0; font: 600 1.5rem/1.2 var(--f-display); }
+.wu-big b { color: var(--accent-1); font-size: 2.2rem; }
+.wu-big small { color: var(--muted); font-size: 1rem; }
+.wu-sum { gap: var(--s3); }
+.wu-sum .note { margin: 0; }
+@media (max-width: 560px) { .wu-exambar { font-size: 0.8rem; padding: 6px 10px; top: 62px; } .wu-prog { display: none; } }

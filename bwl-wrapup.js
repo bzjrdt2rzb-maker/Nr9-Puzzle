@@ -106,6 +106,7 @@
     return '';
   }
   function pts(n) { return n === 1 ? '1 Punkt' : fmt(n) + ' Punkte'; }
+  function taskPts(t) { return t.steps.reduce(function (a, s) { return a + (s.p || 1); }, 0); }
 
   /* tasks: [{t, intro, kap, top, wu, steps}] */
   function runTasks(b, x, tasks, o) {
@@ -115,14 +116,37 @@
     function status() { x.status(fmt(got) + ' von ' + fmt(max) + ' Punkten' + (tasks.length > 1 ? ' · Aufgabe ' + (ti + 1) + ' von ' + tasks.length : '')); }
     function paintTask() {
       task = tasks[ti]; si = 0;
-      b.innerHTML = '<div class="bw bw-wu"><div class="dcard wu-card"><div class="dtop"><span class="eyebrow">' + (o.label || 'Aufgabe') + (tasks.length > 1 ? ' ' + (ti + 1) + ' von ' + tasks.length : '') + ' · ' + esc(KAPN[task.kap] || '') + '</span>' +
+      b.innerHTML = '<div class="bw bw-wu"><div class="dcard wu-card"><div class="dtop"><span class="eyebrow">' + (o.label || 'Aufgabe') + (tasks.length > 1 ? ' ' + (ti + 1) + ' von ' + tasks.length : '') + ' · ' + esc(KAPN[task.kap] || '') + (o.exam ? ' · ' + pts(taskPts(task)) : '') + '</span>' +
         (task.badge === false ? '' : task.wu ? '<span class="dflag wu" title="Diese Aufgabe stand so im Wrap-Up der Vorlesung">Original Wrap-Up</span>' : '<span class="dflag var" title="Ähnliche Aufgabe zu denselben Inhalten">Variante</span>') + B.qBtn() + '</div>' +
         '<h3 class="wu-title">' + esc(task.t) + '</h3>' + (task.intro ? '<div class="wu-intro">' + task.intro + '</div>' : '') + '</div>' +
         '<ol class="wu-steps"></ol></div>';
+      if (o.exam) $('.bw', b).insertAdjacentHTML('afterbegin', '<div class="wu-exambar" role="timer" aria-live="off"><span class="wu-clock">' + U.icon('i-clock') + '<b data-clock>' + clock() + '</b></span><span class="wu-prog">Aufgabe ' + (ti + 1) + ' von ' + tasks.length + '</span><span class="wu-score"><b>' + fmt(got) + '</b> / ' + fmt(max) + ' P.</span></div>');
       if (o.calc && B.calculator) B.calculator(b);
       addStep(); status();
     }
     function stepEl() { return $$('.wu-step', b)[si]; }
+    /* Prüfungsmodus: Countdown, Punkte je Aufgabentyp, Auswertung am Ende */
+    var t0 = Date.now(), lim = o.exam ? o.exam.min * 60000 : 0, atTimeout = null, byKind = {};
+    function left() { return Math.max(0, lim - (Date.now() - t0)); }
+    function clock() { var ms = left(), m = Math.floor(ms / 60000), sec = Math.floor(ms / 1000) % 60; return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec; }
+    if (o.exam) x.interval(function () {
+      var c = $('[data-clock]', b);
+      if (c) { c.textContent = clock(); c.parentNode.classList.toggle('low', left() < 10 * 60000); c.parentNode.classList.toggle('over', left() === 0); }
+      if (left() === 0 && atTimeout == null) { atTimeout = got; x.status('Die ' + o.exam.min + ' Minuten sind um. Du kannst weitermachen, gewertet wird aber der Stand von eben: ' + fmt(got) + ' Punkte.', 'bad'); }
+    }, 1000);
+    function summary() {
+      var kinds = Object.keys(byKind), fin = atTimeout != null ? atTimeout : got, used = Math.min(o.exam.min, Math.round((Date.now() - t0) / 60000));
+      b.innerHTML = '<div class="bw bw-wu"><div class="dcard wu-card wu-sum"><p class="eyebrow">Auswertung deiner Probeklausur</p>' +
+        '<p class="wu-big"><b>' + fmt(fin) + '</b> von ' + fmt(max) + ' Punkten <small>(' + Math.round(fin / max * 100) + ' %)</small></p>' +
+        '<p class="note">Bearbeitungszeit: ' + (atTimeout != null ? 'Zeit überschritten' : used + ' von ' + o.exam.min + ' Minuten') + (atTimeout != null ? '. Nach Ablauf hast du noch ' + fmt(got - atTimeout) + ' Punkte geholt; die würden in der echten Klausur nicht zählen.' : '.') + '</p>' +
+        '<div class="sol-scroll"><table class="wu-tab"><thead><tr><th scope="col">Aufgabentyp</th><th scope="col">Punkte</th><th scope="col">Quote</th></tr></thead><tbody>' +
+        kinds.map(function (k) { var r = byKind[k]; return '<tr><th scope="row">' + esc(k) + '</th><td>' + fmt(r[0]) + ' / ' + fmt(r[1]) + '</td><td>' + Math.round(r[0] / r[1] * 100) + ' %</td></tr>'; }).join('') + '</tbody></table></div>' +
+        '<p class="note">Was du falsch hattest, steht gleich in der Liste „Zum Wiederholen“. Jede neue Probeklausur wird neu zusammengestellt.</p>' +
+        '<div class="row"><button type="button" class="btn primary" data-finish>' + U.icon('i-check') + '<span>Abschließen</span></button></div></div></div>';
+      x.status(fmt(got) + ' von ' + fmt(max) + ' Punkten', 'ok');
+      var f = $('[data-finish]', b); if (f) f.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    }
     function addStep() {
       var s = task.steps[si], li = document.createElement('li');
       li.className = 'wu-step cur'; li.dataset.si = si;
@@ -136,7 +160,9 @@
     function finish(gain, ok, ex, note) {
       var s = task.steps[si], li = stepEl(), p = s.p || 1;
       var hint = $('.wu-hint', li); if (hint) hint.remove();
-      locked = true; got += gain; if (o.onStep) o.onStep(s, ok); li.classList.remove('cur'); li.classList.add(ok ? 'ok' : gain > 0 ? 'part' : 'bad');
+      locked = true; got += gain; if (o.onStep) o.onStep(s, ok);
+      if (task.kind) { var kk = byKind[task.kind] || (byKind[task.kind] = [0, 0]); kk[0] += gain; kk[1] += p; }
+      var sc = $('.wu-score b', b); if (sc) sc.textContent = fmt(got); li.classList.remove('cur'); li.classList.add(ok ? 'ok' : gain > 0 ? 'part' : 'bad');
       $$('button, input, select, textarea', $('.wu-body', li)).forEach(function (el) { el.disabled = true; });
       if (ok) x.sfx.ok(); else { x.sfx.err(); x.shake($('.wu-body', li)); x.miss(note || (task.t + ': ' + s.q)); }
       var last = si === task.steps.length - 1, lastAll = last && ti === tasks.length - 1;
@@ -241,7 +267,8 @@
         return;
       }
       if (x.isDone()) return;
-      if (e.target.closest('[data-next]')) { if (ti === tasks.length - 1) { if (o.onEnd) o.onEnd(); x.win(o.winMsg ? o.winMsg(got, max) : fmt(got) + ' von ' + fmt(max) + ' Punkten!'); } else { ti++; paintTask(); } return; }
+      if (e.target.closest('[data-finish]')) { x.win(fmt(atTimeout != null ? atTimeout : got) + ' von ' + fmt(max) + ' Punkten!'); return; }
+      if (e.target.closest('[data-next]')) { if (ti === tasks.length - 1 && o.exam) { summary(); return; } if (ti === tasks.length - 1) { if (o.onEnd) o.onEnd(); x.win(o.winMsg ? o.winMsg(got, max) : fmt(got) + ' von ' + fmt(max) + ' Punkten!'); } else { ti++; paintTask(); } return; }
       if (e.target.closest('[data-nstep]')) { e.target.closest('[data-nstep]').closest('.row').remove(); si++; addStep(); return; }
       var t;
       if ((t = e.target.closest('[data-mc]')) && !t.disabled) { choose(+t.dataset.mc); return; }
@@ -308,61 +335,93 @@
   /* =====================================================================
      4. Die vier Spiele
      ===================================================================== */
+  function rfTask(n) {
+    var idOf = function (t) { return hash(t[3]); };
+    var list = W.TF.slice().sort(function (a, c) {
+      var ra = st.tf[idOf(a)], rc = st.tf[idOf(c)];
+      var sa = ra ? 10 + ra[0] - ra[1] * 2 : (a[1] ? 0 : 1), sc = rc ? 10 + rc[0] - rc[1] * 2 : (c[1] ? 0 : 1);
+      return sa - sc + (Math.random() - 0.5) * 0.5;
+    }).slice(0, n);
+    /* mindestens eine richtige und eine falsche Aussage */
+    if (!list.some(function (t) { return t[4]; })) list[n - 1] = U.pick(W.TF.filter(function (t) { return t[4] && list.indexOf(t) < 0; }));
+    if (!list.some(function (t) { return !t[4]; })) list[n - 1] = U.pick(W.TF.filter(function (t) { return !t[4] && list.indexOf(t) < 0; }));
+    list = U.shuffle(list);
+    var task = { id: 'wrbeg', wu: 0, badge: false, kind: 'Richtig/falsch + Begründung', kap: list[0][0], t: 'Begründen Sie, ob die folgenden Aussagen richtig oder falsch sind.',
+      intro: '<p>Sie erhalten <b>2 Punkte</b> für jede korrekte Begründung. Bei richtigen Aussagen ist keine Begründung nötig.</p>',
+      top: [], steps: list.map(function (t) { return { t: 'rf', p: 2, q: t[3], v: t[4], ex: t[5], kurz: t[7], wr: t[6], wu: t[1], tid: idOf(t), top: t[2] }; }) };
+    task.top = list.map(function (t) { return t[2]; }).filter(function (k, i, a) { return D.T[k] && a.indexOf(k) === i; });
+    return task;
+  }
+  function tfMark(s, ok) { if (!s.tid) return; var r = st.tf[s.tid] || [0, 0]; r[ok ? 0 : 1]++; st.tf[s.tid] = r; save(); }
+  function erkList(n) {
+    return W.ERK.map(function (e) { return { e: e, id: 'erk' + hash(e[3]) }; }).sort(function (a, c) {
+      var ra = st.erk[a.id], rc = st.erk[c.id];
+      var sa = ra ? 10 + ra[0] * 2 - ra[1] : (a.e[1] ? 0 : 1), sc = rc ? 10 + rc[0] * 2 - rc[1] : (c.e[1] ? 0 : 1);
+      return sa - sc + Math.random() * 0.8;
+    }).slice(0, n);
+  }
+  function erkTask(it) {
+    var e = it.e;
+    return { id: it.id, wu: e[1], kind: 'Erklären Sie …', kap: e[0], top: [e[2]].filter(function (k) { return D.T[k]; }), t: 'Erklären Sie …', intro: '',
+      steps: [{ t: 'text', id: it.id, q: e[3], kp: e[4], model: e[5], p: e[4].length }] };
+  }
+  function caseTask(c) { var t = clone(c); t.kind = 'Mini-Case-Studies'; return t; }
+  function calcTask(c) {
+    var orig = !st.seen[c.id], t = c.gen(orig);
+    return { id: c.id, wu: orig ? 1 : 0, kind: 'Rechenaufgaben', kap: c.kap, top: c.top, t: c.t + (orig ? '' : ' (neue Zahlen)'), intro: t.intro, steps: t.steps };
+  }
+
   reg({ id: 'wrbeg', cat: 'wrap', name: 'Richtig oder falsch + Begründung', short: 'Theorie wie in der Klausur', c: ['#fca5a5', '#b91c1c'], par: 120,
     how: 'Wie in der Klausur: Ist die Aussage richtig oder falsch? Bei falschen Aussagen wählst du danach die richtige Begründung – nur dafür gibt es die 2 Punkte. Richtige Aussagen brauchen keine Begründung. Der „?“-Knopf erklärt das Thema.',
     make: function (b, x) {
-      var n = [4, 6, 8][x.level - 1], idOf = function (t) { return hash(t[3]); };
-      var list = W.TF.slice().sort(function (a, c) {
-        var ra = st.tf[idOf(a)], rc = st.tf[idOf(c)];
-        var sa = ra ? 10 + ra[0] - ra[1] * 2 : (a[1] ? 0 : 1), sc = rc ? 10 + rc[0] - rc[1] * 2 : (c[1] ? 0 : 1);
-        return sa - sc + (Math.random() - 0.5) * 0.5;
-      }).slice(0, n);
-      /* mindestens eine richtige und eine falsche Aussage */
-      if (!list.some(function (t) { return t[4]; })) list[n - 1] = U.pick(W.TF.filter(function (t) { return t[4] && list.indexOf(t) < 0; }));
-      list = U.shuffle(list);
-      var task = { id: 'wrbeg', wu: 0, badge: false, kap: list[0][0], t: 'Begründen Sie, ob die folgenden Aussagen richtig oder falsch sind.',
-        intro: '<p>Sie erhalten <b>2 Punkte</b> für jede korrekte Begründung. Bei richtigen Aussagen ist keine Begründung nötig.</p>',
-        top: [], steps: list.map(function (t) { return { t: 'rf', p: 2, q: t[3], v: t[4], ex: t[5], kurz: t[7], wr: t[6], wu: t[1], tid: idOf(t), top: t[2] }; }) };
-      task.top = list.map(function (t) { return t[2]; }).filter(function (k, i, a) { return D.T[k] && a.indexOf(k) === i; });
-      task.wu = list.filter(function (t) { return t[1]; }).length >= 3 ? 1 : 0;
-      runTasks(b, x, [task], { label: 'Aufgabe 1', onStep: function (st2, ok) { var r = st.tf[st2.tid] || [0, 0]; r[ok ? 0 : 1]++; st.tf[st2.tid] = r; save(); } });
+      runTasks(b, x, [rfTask([4, 6, 8][x.level - 1])], { label: 'Aufgabe 1', onStep: tfMark });
     } });
 
   reg({ id: 'wrerkl', cat: 'wrap', name: 'Erklären Sie …', short: 'Wissen in eigenen Worten', c: ['#fde68a', '#b45309'], par: 240,
     how: 'Schreib deine Antwort in Stichpunkten auf (oder überleg sie dir), dann „Musterlösung zeigen“. Stichpunkte, die in deinem Text vorkommen, sind schon abgehakt – korrigiere ehrlich und hol dir die Punkte. Der „?“-Knopf erklärt das Thema ohne Vorwissen.',
     make: function (b, x) {
-      var n = [1, 2, 3][x.level - 1];
-      var list = W.ERK.map(function (e, i) { return { e: e, id: 'erk' + hash(e[3]) }; }).sort(function (a, c) {
-        var ra = st.erk[a.id], rc = st.erk[c.id];
-        var sa = ra ? 10 + ra[0] * 2 - ra[1] : (a.e[1] ? 0 : 1), sc = rc ? 10 + rc[0] * 2 - rc[1] : (c.e[1] ? 0 : 1);
-        return sa - sc + Math.random() * 0.8;
-      }).slice(0, n);
-      var tasks = list.map(function (it) {
-        var e = it.e;
-        return { id: it.id, wu: e[1], kap: e[0], top: [e[2]].filter(function (k) { return D.T[k]; }), t: 'Erklären Sie …', intro: '',
-          steps: [{ t: 'text', id: it.id, q: e[3], kp: e[4], model: e[5], p: e[4].length }] };
-      });
-      runTasks(b, x, tasks, { label: 'Aufgabe' });
+      runTasks(b, x, erkList([1, 2, 3][x.level - 1]).map(erkTask), { label: 'Aufgabe' });
     } });
 
   reg({ id: 'wrfall', cat: 'wrap', name: 'Mini-Case-Studies', short: 'Wissen auf Fälle anwenden', c: ['#a5b4fc', '#4338ca'], par: 180,
     how: 'Kurze Fälle wie in der Klausur, in Teilaufgaben a), b), c) … Zuerst kommen die Originalaufgaben aus dem Wrap-Up, danach ähnliche Fälle. Nach jeder Teilaufgabe siehst du die Lösung mit Erklärung.',
     make: function (b, x) {
-      var n = [2, 3, 4][x.level - 1], list = pickTasks(W.CASES, n);
+      var list = pickTasks(W.CASES, [2, 3, 4][x.level - 1]);
       markSeen(list);
-      runTasks(b, x, list.map(clone), { label: 'Fall' });
+      runTasks(b, x, list.map(caseTask), { label: 'Fall' });
     } });
 
   reg({ id: 'wrrech', cat: 'wrap', name: 'Rechenaufgaben', short: 'Übungsaufgaben aus der Vorlesung', c: ['#6ee7b7', '#047857'], par: 300,
     how: 'Die Rechenaufgaben aus dem Wrap-Up: beim ersten Mal mit den Originalzahlen, danach mit neuen Zahlen. Rechne mit dem Taschenrechner unten (wie in der Klausur erlaubt). Pro Feld hast du zwei Versuche.',
     make: function (b, x) {
-      var n = [1, 2, 2][x.level - 1], list = pickTasks(W.CALC, n);
-      var tasks = list.map(function (c) {
-        var orig = !st.seen[c.id], t = c.gen(orig);
-        return { id: c.id, wu: orig ? 1 : 0, kap: c.kap, top: c.top, t: c.t + (orig ? '' : ' (neue Zahlen)'), intro: t.intro, steps: t.steps };
-      });
+      var list = pickTasks(W.CALC, [1, 2, 2][x.level - 1]), tasks = list.map(calcTask);
       markSeen(list);
       runTasks(b, x, tasks, { label: 'Rechenaufgabe', calc: true });
+    } });
+
+  /* Komplette Probeklausur: 70 Minuten, genau 70 Punkte (1 Punkt ≈ 1 Minute), Aufgabenmix wie im Wrap-Up */
+  function buildExam(total) {
+    var ptsOf = function (steps) { return steps.reduce(function (a, s) { return a + (s.p || 1); }, 0); };
+    var calcPts = {}; W.CALC.forEach(function (c) { calcPts[c.id] = ptsOf(c.gen(false).steps); });
+    for (var tries = 0; tries < 3000; tries++) {
+      var nCalc = U.pick([3, 3, 4]), nCase = U.pick([3, 3, 4]), nErk = U.pick([1, 2, 2]);
+      var calcs = pickTasks(W.CALC, nCalc), cases = pickTasks(W.CASES, nCase), erks = erkList(nErk);
+      if (calcs.filter(function (c) { return c.id === 'regeln' || c.id === 'bilanz'; }).length === 0 && Math.random() < 0.7) continue;
+      var sum = calcs.reduce(function (a, c) { return a + calcPts[c.id]; }, 0) + cases.reduce(function (a, c) { return a + ptsOf(c.steps); }, 0) + erks.reduce(function (a, it) { return a + it.e[4].length; }, 0);
+      var rest = total - sum;
+      if (rest % 2 || rest < 8 || rest > 16) continue;
+      return { rf: rest / 2, calcs: calcs, cases: cases, erks: erks };
+    }
+    return null;
+  }
+  reg({ id: 'wrprobe', cat: 'wrap', name: 'Probeklausur 70 Minuten', short: '70 Punkte, neu zusammengestellt', c: ['#c4b5fd', '#6d28d9'], par: 4200, noReroll: false,
+    how: 'Eine komplette Probeklausur wie der BWL-Teil der echten Klausur: 70 Minuten, 70 Punkte (1 Punkt ≈ 1 Minute). Aufgabe 1 ist richtig/falsch mit Begründung, danach Mini-Cases, „Erklären Sie …“ und Rechenaufgaben. Die Uhr läuft rückwärts; am Ende gibt es eine Auswertung nach Aufgabentyp. Jede Probeklausur wird neu zusammengestellt.',
+    make: function (b, x) {
+      var E = buildExam(70);
+      if (!E) { b.innerHTML = '<p class="note">Die Probeklausur konnte nicht zusammengestellt werden. Tippe auf „Neu mischen“.</p>'; return; }
+      var tasks = [rfTask(E.rf)].concat(U.shuffle(E.cases.map(caseTask).concat(E.erks.map(erkTask))), E.calcs.map(calcTask));
+      markSeen(E.cases.concat(E.calcs));
+      runTasks(b, x, tasks, { label: 'Aufgabe', calc: true, exam: { min: 70 }, onStep: tfMark });
     } });
 
   /* =====================================================================
